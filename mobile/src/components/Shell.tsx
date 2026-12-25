@@ -6,7 +6,7 @@ import Moon from 'lucide-react-native/icons/moon';
 import Sun from 'lucide-react-native/icons/sun';
 import User from 'lucide-react-native/icons/user';
 import X from 'lucide-react-native/icons/x';
-import { createContext, use, useRef, useState, type ReactNode, type Ref } from 'react';
+import { createContext, use, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Keyboard, Modal, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -21,6 +21,7 @@ const HEADER_HEIGHT = 64;
 /* ---------- Header pieces ---------- */
 export function Wordmark({ size = 24, onPress }: { size?: number; onPress?: () => void }) {
   const c = useColors();
+  const gradient = useId();
   return (
     <Pressable
       accessibilityRole="link"
@@ -30,7 +31,7 @@ export function Wordmark({ size = 24, onPress }: { size?: number; onPress?: () =
       style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Svg viewBox="14.5 11.5 71 81" width={size * 0.61} height={size * 0.7}>
         <Defs>
-          <LinearGradient id="mark" gradientUnits="userSpaceOnUse" x1="21" y1="96" x2="75" y2="8">
+          <LinearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="21" y1="96" x2="75" y2="8">
             <Stop offset="0" stopColor={c.brand} />
             <Stop offset="0.5" stopColor={c.markMid} />
             <Stop offset="1" stopColor={c.brand} />
@@ -39,7 +40,7 @@ export function Wordmark({ size = 24, onPress }: { size?: number; onPress?: () =
         <Path
           d="M20 62 L33 87 L48 17 H60 A20 20 0 0 1 60 57 H41"
           fill="none"
-          stroke="url(#mark)"
+          stroke={`url(#${gradient})`}
           strokeWidth="11"
           strokeLinecap="round"
           strokeLinejoin="round"

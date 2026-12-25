@@ -72,9 +72,9 @@ export function Eyebrow({ children, color = 'muted' }: { children: string; color
   );
 }
 
-export function Link({ children, onPress, kind = 'sm', weight }: { children: ReactNode; onPress: () => void } & Pick<TProps, 'kind' | 'weight'>) {
+export function Link({ children, onPress, kind = 'sm', weight, color = 'brand' }: { children: ReactNode; onPress: () => void } & Pick<TProps, 'kind' | 'weight' | 'color'>) {
   return (
-    <T kind={kind} weight={weight} color="brand" accessibilityRole="link" onPress={onPress} suppressHighlighting>
+    <T kind={kind} weight={weight} color={color} accessibilityRole="link" onPress={onPress} suppressHighlighting>
       {children}
     </T>
   );

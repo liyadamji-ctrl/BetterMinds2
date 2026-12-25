@@ -71,6 +71,7 @@ export const shadows = {
 };
 
 export const fonts = {
+  serifRegular: 'Newsreader_400Regular',
   serif: 'Newsreader_500Medium',
   serifBold: 'Newsreader_700Bold',
   regular: 'Inter_400Regular',

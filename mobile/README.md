@@ -28,22 +28,28 @@ To use another server, set `EXPO_PUBLIC_API_URL` (for example
 
 ## How it's laid out
 
-- `src/app/` has one file per screen. `_layout.tsx` decides who sees which.
-- `src/components/ui.tsx` has the shared buttons, cards and fields.
-- `src/lib/theme.ts` has the colors, matching `globals.css` on the website.
-- Resume questions and layouts come from the website's
-  `src/features/resume-builder/formats`, so both always match. Interview types
-  and scoring come from `src/features/interview` the same way.
+The app is meant to look and work exactly like the website on a phone. When a
+page changes on the website, change it here too.
+
+- `src/app/` has one file per page, at the same addresses as the website.
+  `_layout.tsx` decides who sees which.
+- `src/components/Shell.tsx` has the header, side menu and page frames.
+- `src/components/ui.tsx` has the shared text, buttons, cards and fields.
+- `src/lib/theme.tsx` has the light and dark colors, matching `globals.css`.
+- Resume layouts, interview types and scoring, internship and program links, and
+  email templates are imported from the website's `src/features`, so both match.
 - The interview camera is the website's `/camera-check` page in a web view, so
   both score eye contact the same way. It can't be tested in the simulator.
 
-## Rules to keep
+## Where it differs from the website, on purpose
 
-- Ask with `AiPermission` before sending anyone's text to the AI provider.
-- People must confirm they are 13 or older before using the app.
-- Deleting an account must stay available on the Account tab.
+- People confirm they are 13 or older before using the app.
+- `useAskAi()` asks permission before anyone's text goes to the AI provider.
+- The Account page can delete the account and withdraw the AI permission.
+- Downloads open the share sheet, and dropdowns use the iPhone's own menu.
+- There is no session recording.
 
 ## Not built yet
 
-Internships, programs, email templates, the employer side, and Google and Apple
-sign-in.
+The employer side (employers are sent to the website), and Google and Apple
+sign-in, which need the Apple developer account.

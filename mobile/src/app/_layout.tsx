@@ -4,7 +4,7 @@ import {
   Inter_600SemiBold,
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
-import { Newsreader_500Medium, Newsreader_700Bold, useFonts } from '@expo-google-fonts/newsreader';
+import { Newsreader_400Regular, Newsreader_500Medium, Newsreader_700Bold, useFonts } from '@expo-google-fonts/newsreader';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -24,6 +24,7 @@ export default function RootLayout() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
+    Newsreader_400Regular,
     Newsreader_500Medium,
     Newsreader_700Bold,
   });

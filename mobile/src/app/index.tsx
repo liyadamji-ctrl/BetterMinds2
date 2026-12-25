@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LandingPage, Wordmark } from '@/components/Shell';
 import { Badge, Button, Card, Col, Link, Monogram, Row, T } from '@/components/ui';
 import { openLink, useFeedbackUrl } from '@/lib/links';
-import { useColors } from '@/lib/theme';
+import { fonts, useColors } from '@/lib/theme';
 
 const FEATURES = [
   {
@@ -114,7 +114,7 @@ export default function Home() {
         <Col gap={16} style={{ marginTop: 40 }}>
           <Card style={{ backgroundColor: c.brand }}>
             <FileText size={28} strokeWidth={1.6} color={c.onBrand} />
-            <T kind="heading" color="onBrand" style={{ marginTop: 24 }}>
+            <T kind="heading" color="onBrand" style={{ marginTop: 24, fontFamily: fonts.serifRegular }}>
               Resume Builder
             </T>
             <T kind="md" color="onBrand" style={{ marginTop: 8, opacity: 0.9 }}>
@@ -135,7 +135,7 @@ export default function Home() {
           ))}
           <Card style={{ backgroundColor: c.sky }}>
             <Mic size={28} strokeWidth={1.6} color={c.ink} />
-            <T kind="heading" color="ink" style={{ marginTop: 16 }}>
+            <T kind="heading" color="ink" style={{ marginTop: 16, fontFamily: fonts.serifRegular }}>
               Interview Practice
             </T>
             <T kind="md" style={{ marginTop: 8 }}>
@@ -235,9 +235,9 @@ export default function Home() {
         <Wordmark size={20} />
         <T color="muted">© {new Date().getFullYear()} Prepped</T>
         <Row gap={16}>
-          {feedbackUrl && <Link onPress={() => openLink(feedbackUrl)}>Give Feedback</Link>}
-          <Link onPress={login}>Log In</Link>
-          <Link onPress={signup}>Sign Up</Link>
+          {feedbackUrl && <Link color="muted" onPress={() => openLink(feedbackUrl)}>Give Feedback</Link>}
+          <Link color="muted" onPress={login}>Log In</Link>
+          <Link color="muted" onPress={signup}>Sign Up</Link>
         </Row>
       </Col>
     </LandingPage>
