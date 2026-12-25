@@ -12,6 +12,10 @@ export const PRO_NAME = "Prepped Pro";
 export const PRO_PRICE_CENTS = 599;
 export const PRO_PRICE_LABEL = "$5.99";
 
+export const REFUND_LINE =
+  "Cancel anytime and keep Pro until the month you paid for ends. Get a full refund if you ask within 7 days of your first payment.";
+export const BILLING_EMAIL = "hello.preppedai@gmail.com";
+
 export type LimitedFeature = "resumeReviews" | "interviews" | "coverLetters";
 
 /**
@@ -23,8 +27,6 @@ export type FreeLimit = { count: number; per: "month" | "ever" } | null;
 
 export const FREE_LIMITS: Record<LimitedFeature, FreeLimit> = {
   resumeReviews: { count: 3, per: "month" },
-  // To give everyone one free practice interview, change count to 1.
-  interviews: { count: 0, per: "ever" },
-  // Not limited until that's decided. To limit: { count: 3, per: "month" }.
-  coverLetters: null,
+  interviews: { count: 1, per: "ever" },
+  coverLetters: { count: 3, per: "month" },
 };

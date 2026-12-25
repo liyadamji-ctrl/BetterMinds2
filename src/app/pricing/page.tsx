@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { MeadowScope } from "@/components/meadow/MeadowScope";
 import { MwLink, PageTitle, Wordmark } from "@/components/meadow/ui";
 import { PlanCards } from "@/features/billing/components/PlanCards";
+import { RefundNote } from "@/features/billing/components/RefundNote";
 import { billingEnabled } from "@/features/billing/lib/config";
 
 export const metadata = { title: "Pricing | Prepped" };
@@ -33,6 +34,7 @@ export default function PricingPage() {
             </MwLink>
           }
         />
+        <RefundNote />
         <p className="text-sm text-ink-muted">
           Hiring? Posting a job on Prepped is free right now.{" "}
           <Link href="/signup" className="font-semibold text-brand hover:underline">

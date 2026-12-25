@@ -5,6 +5,7 @@ import { requireCustomer } from "@/features/auth/lib/guard";
 import { MwCard, PageTitle } from "@/components/meadow/ui";
 import { BillingButton } from "@/features/billing/components/BillingButton";
 import { PlanCards } from "@/features/billing/components/PlanCards";
+import { RefundNote } from "@/features/billing/components/RefundNote";
 import { FREE_LIMITS, PRO_PRICE_LABEL, billingEnabled } from "@/features/billing/lib/config";
 import { countUses, getPlan, type Plan } from "@/features/billing/lib/plan";
 import { getStripe, syncCustomer } from "@/features/billing/lib/stripe";
@@ -73,6 +74,8 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
           )
         }
       />
+
+      <RefundNote />
 
       {plan.source !== "paid" && plan.hasStripeCustomer && (
         <BillingButton action="portal">See past receipts</BillingButton>

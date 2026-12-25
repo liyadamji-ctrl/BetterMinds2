@@ -13,7 +13,7 @@ export default async function NewInterviewPage({
   const { jobId } = await searchParams;
 
   const limitMessage = await limitReached(session.userId, "interviews");
-  if (limitMessage) return <UpgradeCard title="Interview practice is part of Pro" message={limitMessage} />;
+  if (limitMessage) return <UpgradeCard title="Keep practicing with Pro" message={limitMessage} />;
 
   const [resumes, jobRow] = await Promise.all([
     db.resume.findMany({
