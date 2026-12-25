@@ -1,3 +1,4 @@
+import { RecoveryRedirect } from "@/features/auth/components/RecoveryRedirect";
 import Link from "next/link";
 import { FeedbackLink } from "@/components/FeedbackLink";
 import {
@@ -63,6 +64,7 @@ export default function HomePage() {
         Skip to content
       </a>
 
+      <RecoveryRedirect />
       <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Wordmark />

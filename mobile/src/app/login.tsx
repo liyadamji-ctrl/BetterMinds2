@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { AuthPage } from '@/components/Shell';
 import { Button, Col, ErrorText, Field, Link, T } from '@/components/ui';
@@ -45,6 +46,11 @@ export default function Login() {
           textContentType="username"
         />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry textContentType="password" />
+        <View style={{ alignItems: 'flex-end', marginTop: -8 }}>
+          <Link weight="semibold" onPress={() => router.push('/forgot-password')}>
+            Forgot password?
+          </Link>
+        </View>
         <ErrorText>{error}</ErrorText>
         <Button
           title={busy ? 'Logging In…' : 'Log In'}
