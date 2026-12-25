@@ -17,6 +17,7 @@ export default function Account() {
 
   if (session.status !== 'signedIn') return null;
   const { me } = session;
+  const isEmployer = me.role === 'COMPANY';
 
   function changeAi(on: boolean) {
     setAi(on);
@@ -39,7 +40,9 @@ export default function Account() {
   function confirmDelete() {
     Alert.alert(
       'Delete your account?',
-      "This permanently deletes your resumes, results, cover letters, interviews and applications, here and on the website. If you pay for Pro, it ends right away. This can't be undone.",
+      isEmployer
+        ? "This permanently deletes your job postings and every application to them, here and on the website. This can't be undone."
+        : "This permanently deletes your resumes, results, cover letters, interviews and applications, here and on the website. If you pay for Pro, it ends right away. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete account', style: 'destructive', onPress: () => void deleteAccount() },
@@ -66,8 +69,10 @@ export default function Account() {
           <Switch value={ai} onValueChange={changeAi} disabled={busy === 'ai'} accessibilityLabel={AI_LABEL} />
         </Row>
         <T color="muted">
-          Resume analysis, cover letters, interview practice, AI editing and AI search suggestions send your text to
-          Groq. If you turn this off, the app stops sending anything new.
+          {isEmployer
+            ? 'Screening applicants with AI sends your job posting and their resumes, without contact details, to Groq.'
+            : 'Resume analysis, cover letters, interview practice, AI editing and AI search suggestions send your text to Groq.'}{' '}
+          If you turn this off, the app stops sending anything new.
         </T>
       </Card>
       <ErrorText>{error}</ErrorText>

@@ -14,7 +14,9 @@ const AskContext = createContext<() => Promise<boolean>>(async () => false);
 export const useAskAi = () => use(AskContext);
 
 export function AiPermissionProvider({ children }: { children: ReactNode }) {
-  const { aiAllowed, savePermissions } = useSession();
+  const session = useSession();
+  const { aiAllowed, savePermissions } = session;
+  const isEmployer = session.status === 'signedIn' && session.me.role === 'COMPANY';
   const [open, setOpen] = useState(false);
   const answer = useRef<((allowed: boolean) => void) | null>(null);
   const { busy, error, setError, run } = useTask<'allow'>();
@@ -51,13 +53,20 @@ export function AiPermissionProvider({ children }: { children: ReactNode }) {
             style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(28, 39, 51, 0.4)' }}
           />
           <Card gap={12}>
-            <T kind="subheading">Can we share your text with our AI provider?</T>
-            <T>
-              Prepped&apos;s AI features run on a company called Groq. When you use one, we send Groq what it needs: your
-              resume or CV, including your name and contact details if they&apos;re in it, your cover letters, the jobs
-              you enter or search for, and your interview answers as text.
-            </T>
-            <T>Groq&apos;s AI writes the feedback and drafts you see. Nothing is sent until you allow it.</T>
+            <T kind="subheading">Can we share {isEmployer ? 'this' : 'your text'} with our AI provider?</T>
+            {isEmployer ? (
+              <T>
+                Prepped&apos;s AI screening runs on a company called Groq. We send Groq your job posting and each
+                applicant&apos;s resume, with their contact details removed first.
+              </T>
+            ) : (
+              <T>
+                Prepped&apos;s AI features run on a company called Groq. When you use one, we send Groq what it needs:
+                your resume or CV, including your name and contact details if they&apos;re in it, your cover letters, the
+                jobs you enter or search for, and your interview answers as text.
+              </T>
+            )}
+            <T>Groq&apos;s AI writes the feedback you see. Nothing is sent until you allow it.</T>
             <T color="muted">You can change your mind any time in Account.</T>
             <ErrorText>{error}</ErrorText>
             <Row gap={8}>

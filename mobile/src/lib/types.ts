@@ -59,3 +59,52 @@ export const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
 
 export type CoverLetterSummary = { id: string; companyName: string; jobTitle: string; createdAt: string };
 export type CoverLetter = CoverLetterSummary & { htmlContent: string };
+
+/* Employers */
+export type CompanyOverview = {
+  companyName: string;
+  activeJobs: number;
+  totalApplicants: number;
+  shortlisted: number;
+  totalJobs: number;
+};
+export type PostingSummary = { id: string; title: string; status: 'OPEN' | 'CLOSED'; employmentType: string; applicants: number };
+export type Posting = {
+  id: string;
+  title: string;
+  description: string;
+  requirements: string | null;
+  employmentType: string;
+  hoursPerWeek: number | null;
+  weeksPerYear: number | null;
+  pay: string | null;
+  location: string | null;
+  locationType: string;
+};
+
+export type Recommendation = 'STRONG_MATCH' | 'POSSIBLE' | 'WEAK';
+export const RECOMMENDATION_LABELS: Record<Recommendation, string> = {
+  STRONG_MATCH: 'Strong match',
+  POSSIBLE: 'Possible',
+  WEAK: 'Weak match',
+};
+export type Screening = {
+  recommendation: Recommendation;
+  summary: string;
+  matchedSkills: string[];
+  missingRequirements: string[];
+  experienceFit: string;
+  redFlags: string[];
+};
+export type Applicant = {
+  id: string;
+  applicantName: string | null;
+  applicantEmail: string;
+  note: string | null;
+  status: string;
+  createdAt: string;
+  resumeTitle: string;
+  resumeHtml: string;
+  matchScore: number | null;
+  screening: Screening | null;
+};

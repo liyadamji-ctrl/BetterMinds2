@@ -49,7 +49,10 @@ page changes on the website, change it here too.
 - Downloads open the share sheet, and dropdowns use the iPhone's own menu.
 - There is no session recording.
 
+- Employers see who gets their applicants' text before screening with AI, and
+  students are told about it when they apply.
+- Forgotten passwords are changed on the website, from the link in the email.
+
 ## Not built yet
 
-The employer side (employers are sent to the website), and Google and Apple
-sign-in, which need the Apple developer account.
+Google and Apple sign-in, which need the Apple developer account, and Pro.

@@ -1,4 +1,6 @@
 import { router, usePathname, type Href } from 'expo-router';
+import Briefcase from 'lucide-react-native/icons/briefcase';
+import LayoutGrid from 'lucide-react-native/icons/layout-grid';
 import LogOut from 'lucide-react-native/icons/log-out';
 import Menu from 'lucide-react-native/icons/menu';
 import MessageSquare from 'lucide-react-native/icons/message-square';
@@ -51,7 +53,7 @@ export function Wordmark({ size = 24, onPress }: { size?: number; onPress?: () =
   );
 }
 
-function IconButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+function IconButton({ label, onPress, children, boxed = false }: { label: string; onPress: () => void; children: ReactNode; boxed?: boolean }) {
   const c = useColors();
   return (
     <Pressable
@@ -65,20 +67,21 @@ function IconButton({ label, onPress, children }: { label: string; onPress: () =
         borderRadius: 20,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: pressed ? c.sunken : 'transparent',
+        backgroundColor: pressed ? c.sunken : boxed ? c.card : 'transparent',
+        ...(boxed && { borderRadius: 14, borderWidth: 1, borderColor: c.line }),
       })}>
       {children}
     </Pressable>
   );
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ boxed = false }: { boxed?: boolean }) {
   const c = useColors();
   const { mode, toggle } = useTheme();
   const Icon = mode === 'dark' ? Sun : Moon;
   return (
-    <IconButton label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onPress={toggle}>
-      <Icon size={18} color={c.muted} />
+    <IconButton label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onPress={toggle} boxed={boxed}>
+      <Icon size={18} color={boxed ? c.ink : c.muted} />
     </IconButton>
   );
 }
@@ -91,6 +94,22 @@ function Header({ children, line, onLogo }: { children: ReactNode; line: boolean
       <Row style={{ height: HEADER_HEIGHT, paddingHorizontal: 16, justifyContent: 'space-between' }}>
         <Wordmark onPress={onLogo} />
         <Row gap={4}>{children}</Row>
+      </Row>
+    </View>
+  );
+}
+
+/** The website's employer pages put the menu on the left and leave the logo inside it. */
+function EmployerHeader({ onMenu }: { onMenu: () => void }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ paddingTop: insets.top, backgroundColor: c.page, borderBottomWidth: 1, borderBottomColor: c.line }}>
+      <Row style={{ height: 56, paddingHorizontal: 16, justifyContent: 'space-between' }}>
+        <IconButton label="Open menu" onPress={onMenu} boxed>
+          <Menu size={20} color={c.ink} />
+        </IconButton>
+        <ThemeToggle boxed />
       </Row>
     </View>
   );
@@ -126,9 +145,15 @@ const NAV: { label?: string; items: NavLink[] }[] = [
   { items: [{ href: '/interview', label: 'Interview' }] },
 ];
 
+const EMPLOYER_NAV = [
+  { href: '/company', label: 'Overview', Icon: LayoutGrid },
+  { href: '/company/jobs', label: 'Job Postings', Icon: Briefcase },
+] as const;
+
 /** The longest matching address wins, so My Applications does not also light up Jobs. */
 function activeHref(pathname: string): string | undefined {
-  return NAV.flatMap((g) => g.items.map((i) => i.href as string))
+  return [...NAV.flatMap((g) => g.items), ...EMPLOYER_NAV]
+    .map((i) => i.href as string)
     .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
     .sort((a, b) => b.length - a.length)[0];
 }
@@ -184,9 +209,9 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           position: 'absolute',
           top: 0,
           bottom: 0,
-          right: 0,
-          width: Math.min(320, width * 0.88),
-          backgroundColor: c.page,
+          ...(isEmployer ? { left: 0 } : { right: 0 }),
+          width: isEmployer ? Math.min(288, width * 0.85) : Math.min(320, width * 0.88),
+          backgroundColor: isEmployer ? c.card : c.page,
           boxShadow: shadows.float,
         }}
         contentContainerStyle={{
@@ -197,26 +222,44 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           paddingBottom: Math.max(24, insets.bottom),
         }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={{ fontFamily: fonts.serif, fontSize: 22, color: c.brand }}>Menu</Text>
+          {isEmployer ? (
+            <Wordmark size={22} onPress={() => go('/company')} />
+          ) : (
+            <Text style={{ fontFamily: fonts.serif, fontSize: 22, color: c.brand }}>Menu</Text>
+          )}
           <IconButton label="Close menu" onPress={onClose}>
             <X size={22} color={c.ink} />
           </IconButton>
         </Row>
-        <Col gap={20}>
-          {!isEmployer && NAV.map((group) => (
-            <Col key={group.items[0].href} gap={4}>
-              {group.label && (
-                <T kind="xs" weight="semibold" color="muted" style={{ paddingHorizontal: 12 }}>
-                  {group.label}
-                </T>
-              )}
-              {group.items.map((item) => (
-                <MenuItem key={item.href} label={item.label} active={item.href === active} onPress={() => go(item.href)} />
-              ))}
-            </Col>
-          ))}
-        </Col>
-        <View>
+        {isEmployer ? (
+          <Col gap={4}>
+            {EMPLOYER_NAV.map(({ href, label, Icon }) => (
+              <MenuItem
+                key={href}
+                label={label}
+                active={href === active}
+                icon={<Icon size={18} strokeWidth={1.75} color={href === active ? c.brand : c.muted} />}
+                onPress={() => go(href)}
+              />
+            ))}
+          </Col>
+        ) : (
+          <Col gap={20}>
+            {NAV.map((group) => (
+              <Col key={group.items[0].href} gap={4}>
+                {group.label && (
+                  <T kind="xs" weight="semibold" color="muted" style={{ paddingHorizontal: 12 }}>
+                    {group.label}
+                  </T>
+                )}
+                {group.items.map((item) => (
+                  <MenuItem key={item.href} label={item.label} active={item.href === active} onPress={() => go(item.href)} />
+                ))}
+              </Col>
+            ))}
+          </Col>
+        )}
+        <View style={isEmployer && { marginTop: 'auto' }}>
           {feedbackUrl && (
             <MenuItem
               label="Give Feedback"
@@ -246,7 +289,7 @@ export function Page({ children, gap = 24, onRefresh }: { children: ReactNode; g
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [menuOpen, setMenuOpen] = useState(false);
-  const { home } = useHome();
+  const { home, isEmployer } = useHome();
   const scroll = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
 
@@ -259,19 +302,23 @@ export function Page({ children, gap = 24, onRefresh }: { children: ReactNode; g
 
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <Header line onLogo={() => router.dismissTo(home)}>
-        <ThemeToggle />
-        <IconButton label="Open menu" onPress={() => setMenuOpen(true)}>
-          <Menu size={22} color={c.ink} />
-        </IconButton>
-      </Header>
+      {isEmployer ? (
+        <EmployerHeader onMenu={() => setMenuOpen(true)} />
+      ) : (
+        <Header line onLogo={() => router.dismissTo(home)}>
+          <ThemeToggle />
+          <IconButton label="Open menu" onPress={() => setMenuOpen(true)}>
+            <Menu size={22} color={c.ink} />
+          </IconButton>
+        </Header>
+      )}
       <ScrollView
         ref={scroll}
         onScroll={(e) => {
           offset.current = e.nativeEvent.contentOffset.y;
         }}
         scrollEventThrottle={32}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 32, paddingBottom: 32 + insets.bottom, gap }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: isEmployer ? 24 : 32, paddingBottom: 32 + insets.bottom, gap }}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh && <RefreshControl refreshing={false} onRefresh={() => void onRefresh()} />}>

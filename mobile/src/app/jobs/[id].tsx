@@ -116,6 +116,10 @@ function Apply({ jobId, onApplied }: { jobId: string; onApplied: () => Promise<v
         multiline
         maxLength={2000}
       />
+      <T kind="xs" color="muted">
+        The employer can use our AI provider, Groq, to compare your resume with this job. Your name and contact details
+        are removed first.
+      </T>
       <ErrorText>{error}</ErrorText>
       <Row gap={8}>
         <Button

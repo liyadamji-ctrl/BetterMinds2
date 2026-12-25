@@ -81,7 +81,7 @@ export function Link({ children, onPress, kind = 'sm', weight, color = 'brand' }
 }
 
 /* ---------- Layout ---------- */
-type StackProps = ViewProps & { gap?: number };
+export type StackProps = ViewProps & { gap?: number };
 export const Col = ({ gap = 0, style, ...props }: StackProps) => <View {...props} style={[{ gap }, style]} />;
 export const Row = ({ gap = 0, style, ...props }: StackProps) => (
   <View {...props} style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]} />
@@ -192,7 +192,7 @@ type ButtonProps = {
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   /** "md" is most buttons. "lg", "xl" and "sm" are the website's call-to-action sizes. */
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'hero';
+  size?: 'sm' | 'md' | 'employer' | 'lg' | 'xl' | 'hero';
   disabled?: boolean;
   /** Fills the space left in a row. */
   grow?: boolean;
@@ -204,6 +204,7 @@ type ButtonProps = {
 const sizes = {
   sm: { minHeight: 36, paddingHorizontal: 16, fontSize: 13, font: fonts.semibold },
   md: { minHeight: 36, paddingHorizontal: 16, fontSize: 14, font: fonts.medium },
+  employer: { minHeight: 40, paddingHorizontal: 16, fontSize: 14, font: fonts.semibold },
   lg: { minHeight: 44, paddingHorizontal: 24, fontSize: 14, font: fonts.semibold },
   xl: { minHeight: 52, paddingHorizontal: 32, fontSize: 15, font: fonts.semibold },
   hero: { minHeight: 56, paddingHorizontal: 32, fontSize: 17, font: fonts.semibold },
@@ -368,6 +369,8 @@ export function Checkbox({ label, value, onChange, style }: CheckboxProps) {
 /* ---------- Status ---------- */
 const tones = {
   neutral: ['sunken', 'ink'],
+  quiet: ['sunken', 'muted'],
+  line: ['line', 'ink'],
   brand: ['soft', 'brand'],
   success: ['successSoft', 'success'],
   warning: ['warningSoft', 'warning'],
@@ -376,19 +379,23 @@ const tones = {
 } as const;
 export type Tone = keyof typeof tones;
 
-export function Badge({ children, tone = 'neutral', small = false }: { children: string; tone?: Tone; small?: boolean }) {
+export function Badge({ children, tone = 'neutral', small = false, dot = false }: { children: string; tone?: Tone; small?: boolean; dot?: boolean }) {
   const c = useColors();
   const [bg, text] = tones[tone];
   return (
     <View
       style={{
         alignSelf: small ? 'center' : 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
         justifyContent: 'center',
         height: small ? 20 : 26,
         paddingHorizontal: small ? 10 : 12,
         borderRadius: 13,
         backgroundColor: c[bg],
       }}>
+      {dot && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c[text] }} />}
       <T kind="xs" weight="semibold" color={text}>
         {children}
       </T>

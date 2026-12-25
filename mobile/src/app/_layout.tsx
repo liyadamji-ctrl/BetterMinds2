@@ -67,7 +67,7 @@ function Screens() {
   const ready = signedIn && session.ageConfirmed && !session.me.needsOnboarding;
   const student = ready && session.me.role !== 'COMPANY';
   // Where to go when the current page stops being available, such as after logging in.
-  const home = { name: !signedIn ? 'index' : !ready ? 'onboarding' : student ? 'dashboard' : 'company' };
+  const home = { name: !signedIn ? 'index' : !ready ? 'onboarding' : student ? 'dashboard' : 'company/index' };
   return (
     <NavigationTheme
       value={{
@@ -80,13 +80,18 @@ function Screens() {
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />
           <Stack.Screen name="signup" />
+          <Stack.Screen name="forgot-password" />
           <Stack.Screen name="verify-email" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && !ready} redirectTo={home}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
         <Stack.Protected guard={ready && !student} redirectTo={home}>
-          <Stack.Screen name="company" />
+          <Stack.Screen name="company/index" />
+          <Stack.Screen name="company/jobs/index" />
+          <Stack.Screen name="company/jobs/new" />
+          <Stack.Screen name="company/jobs/[id]/edit" />
+          <Stack.Screen name="company/jobs/[id]/applicants" />
         </Stack.Protected>
         <Stack.Protected guard={student} redirectTo={home}>
           <Stack.Screen name="dashboard" />

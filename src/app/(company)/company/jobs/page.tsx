@@ -1,17 +1,13 @@
 import { requireCompany } from "@/features/auth/lib/guard";
-import { db } from "@/lib/db";
+import { loadPostings } from "@/features/jobs/lib/companyData";
 import { Badge, EmptyState, LinkButton, PageHeader } from "@/components/teamstead/ui";
 import { JobActions } from "@/features/jobs/components/company/JobActions";
-import { EMPLOYMENT_TYPE_LABELS, type EmploymentType, type JobStatus } from "@/features/jobs/lib/types";
+import { EMPLOYMENT_TYPE_LABELS } from "@/features/jobs/lib/types";
 
 export default async function CompanyJobsPage() {
   const session = await requireCompany();
 
-  const jobs = await db.job.findMany({
-    where: { companyId: session.userId },
-    orderBy: { createdAt: "desc" },
-    include: { _count: { select: { applications: true } } },
-  });
+  const jobs = await loadPostings(session.userId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,13 +32,13 @@ export default async function CompanyJobsPage() {
                   <Badge tone={job.status === "OPEN" ? "success" : "neutral"} dot>
                     {job.status === "OPEN" ? "Open" : "Closed"}
                   </Badge>
-                  <span>{EMPLOYMENT_TYPE_LABELS[job.employmentType as EmploymentType]}</span>
+                  <span>{EMPLOYMENT_TYPE_LABELS[job.employmentType]}</span>
                   <span className="tabular-nums">
-                    {job._count.applications} applicant{job._count.applications === 1 ? "" : "s"}
+                    {job.applicants} applicant{job.applicants === 1 ? "" : "s"}
                   </span>
                 </p>
               </div>
-              <JobActions jobId={job.id} status={job.status as JobStatus} />
+              <JobActions jobId={job.id} status={job.status} />
             </li>
           ))}
         </ul>
