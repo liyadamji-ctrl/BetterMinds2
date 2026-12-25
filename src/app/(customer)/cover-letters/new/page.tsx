@@ -1,5 +1,7 @@
 import { requireUser } from "@/features/auth/lib/guard";
 import { db } from "@/lib/db";
+import { limitReached } from "@/features/billing/lib/plan";
+import { UpgradeCard } from "@/features/billing/components/UpgradeCard";
 import { CoverLetterForm } from "@/features/cover-letters/components/CoverLetterForm";
 
 function companyNameFor(company: { name: string | null; profileJson: string | null }) {
@@ -14,6 +16,9 @@ export default async function NewCoverLetterPage({
 }) {
   const session = await requireUser();
   const { jobId } = await searchParams;
+
+  const limitMessage = await limitReached(session.userId, "coverLetters");
+  if (limitMessage) return <UpgradeCard title="You've used your free cover letters" message={limitMessage} />;
 
   const [resumes, applications, prefillJobRow] = await Promise.all([
     db.resume.findMany({

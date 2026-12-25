@@ -1,6 +1,8 @@
 import { requireUser } from "@/features/auth/lib/guard";
 import { db } from "@/lib/db";
 import { ResumeAnalyzer } from "@/features/resume-analyzer/components/ResumeAnalyzer";
+import { limitReached } from "@/features/billing/lib/plan";
+import { UpgradeCard } from "@/features/billing/components/UpgradeCard";
 import type { ResumeAnalysisSummary } from "@/features/resume-analyzer/lib/analysisSchema";
 
 export default async function ResumeAnalyzerPage() {
@@ -11,6 +13,8 @@ export default async function ResumeAnalyzerPage() {
     orderBy: { createdAt: "desc" },
     select: { id: true, fileName: true, jobTitle: true, matchScore: true, createdAt: true },
   });
+
+  const limitMessage = await limitReached(session.userId, "resumeReviews");
 
   const initialHistory: ResumeAnalysisSummary[] = rows.map((row) => ({
     id: row.id,
@@ -29,6 +33,7 @@ export default async function ResumeAnalyzerPage() {
           feedback to improve.
         </p>
       </div>
+      {limitMessage && <UpgradeCard title="You've used your free reviews" message={limitMessage} />}
       <ResumeAnalyzer initialHistory={initialHistory} />
     </div>
   );

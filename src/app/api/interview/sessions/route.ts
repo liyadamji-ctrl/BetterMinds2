@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { getSession } from "@/features/auth/lib/guard";
 import { trackEvent } from "@/features/analytics/lib/track";
+import { limitReached } from "@/features/billing/lib/plan";
 import { generateQuestions } from "@/features/interview/lib/ai";
 import type { InterviewQuestion } from "@/features/interview/types";
 import type { ResumeAnswers } from "@/features/resume-builder/formats/types";
@@ -31,6 +32,9 @@ export async function POST(request: Request) {
       );
     }
     const input = parsed.data;
+
+    const limitMessage = await limitReached(session.userId, "interviews");
+    if (limitMessage) return NextResponse.json({ error: limitMessage, upgrade: true }, { status: 402 });
 
     let resumeAnswers: ResumeAnswers | null = null;
     if (input.resumeId) {
