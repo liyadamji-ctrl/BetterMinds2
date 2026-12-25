@@ -1,4 +1,4 @@
-import type { CameraMessage, CameraMetrics } from '@interview/types';
+import type { CameraMessage, CameraMetrics } from '@features/interview/types';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -49,7 +49,7 @@ export function InterviewCamera({ onReady, onFailed, ref }: Props) {
     <View
       accessible
       accessibilityLabel="Your camera preview"
-      style={{ height: 240, borderRadius: 22, overflow: 'hidden', backgroundColor: '#000000' }}>
+      style={{ flex: 1 }}>
       <WebView
         ref={page}
         style={{ flex: 1, backgroundColor: '#000000' }}

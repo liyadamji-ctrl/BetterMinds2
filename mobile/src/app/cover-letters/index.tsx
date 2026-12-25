@@ -1,34 +1,35 @@
 import { router } from 'expo-router';
 
-import { Button, Card, Pending, Screen, T } from '@/components/ui';
+import { DeletableList } from '@/components/DeletableList';
+import { Page } from '@/components/Shell';
+import { Button, Row, T } from '@/components/ui';
 import { formatDate, type CoverLetterSummary } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
 export default function CoverLetters() {
   const { data, error, reload } = useApi<{ coverLetters: CoverLetterSummary[] }>('/api/cover-letters');
   return (
-    <Screen onRefresh={reload}>
-      <Button title="Write a cover letter" onPress={() => router.push('/cover-letters/new')} />
-      {!data ? (
-        <Pending error={error} onRetry={() => void reload()} />
-      ) : data.coverLetters.length === 0 ? (
-        <Card>
-          <T kind="heading">No cover letters yet</T>
-          <T>Pick a job and a resume, and we&apos;ll write a first draft you can edit.</T>
-        </Card>
-      ) : (
-        data.coverLetters.map((l) => (
-          <Card
-            key={l.id}
-            label={`${l.jobTitle} at ${l.companyName}`}
-            onPress={() => router.push(`/cover-letters/${l.id}`)}>
-            <T kind="bold">
-              {l.jobTitle} at {l.companyName}
-            </T>
-            <T kind="small">{formatDate(l.createdAt)}</T>
-          </Card>
-        ))
-      )}
-    </Screen>
+    <Page onRefresh={reload}>
+      <Row gap={12}>
+        <T kind="title" style={{ flex: 1 }}>
+          Cover Letters
+        </T>
+        <Button title={'Email\nTemplates'} variant="secondary" onPress={() => router.push('/email-templates')} />
+        <Button title={'New Cover\nLetter'} onPress={() => router.push('/cover-letters/new')} />
+      </Row>
+      <DeletableList
+        rows={data?.coverLetters.map((l) => ({
+          id: l.id,
+          title: `${l.jobTitle} at ${l.companyName}`,
+          detail: formatDate(l.createdAt),
+        }))}
+        error={error}
+        reload={reload}
+        emptyText="You haven’t written any cover letters yet."
+        question="Delete this cover letter?"
+        path="/api/cover-letters"
+        onOpen={(id) => router.push(`/cover-letters/${id}`)}
+      />
+    </Page>
   );
 }

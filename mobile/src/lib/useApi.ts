@@ -3,13 +3,17 @@ import { useCallback, useState } from 'react';
 
 import { api, messageOf } from './api';
 
-/** Loads `path` each time the screen comes into view, keeping old data on screen meanwhile. */
-export function useApi<T>(path: string) {
+/**
+ * Loads `path` each time the screen comes into view, keeping old data on screen
+ * meanwhile. Pass null when there is nothing to load.
+ */
+export function useApi<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(
     async (isCurrent: () => boolean = () => true) => {
+      if (path === null) return;
       try {
         const next = await api<T>(path);
         if (!isCurrent()) return;
@@ -32,5 +36,5 @@ export function useApi<T>(path: string) {
     }, [load]),
   );
 
-  return { data, error, reload: load };
+  return { data, error, setData, reload: load };
 }

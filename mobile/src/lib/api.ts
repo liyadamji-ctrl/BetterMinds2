@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 export const SITE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://www.prepped.live';
 
 const CONFIG_KEY = 'prepped.config';
-type Config = { supabaseUrl: string; supabaseAnonKey: string };
+type Config = { supabaseUrl: string; supabaseAnonKey: string; feedbackUrl?: string | null };
 
 export class ApiError extends Error {
   constructor(
@@ -32,11 +32,21 @@ async function loadConfig(): Promise<Config> {
   }
 }
 
+let config: Promise<Config> | null = null;
+
+export function getConfig(): Promise<Config> {
+  config ??= loadConfig().catch((error: unknown) => {
+    config = null; // let the next attempt start over
+    throw error;
+  });
+  return config;
+}
+
 let client: Promise<SupabaseClient> | null = null;
 
 /** The one Supabase client. It only handles sign-in; all data goes through api(). */
 export function getSupabase(): Promise<SupabaseClient> {
-  client ??= loadConfig()
+  client ??= getConfig()
     .then((c) =>
       createClient(c.supabaseUrl, c.supabaseAnonKey, {
         auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },

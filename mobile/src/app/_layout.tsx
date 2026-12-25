@@ -1,37 +1,50 @@
-import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { Newsreader_500Medium, useFonts } from '@expo-google-fonts/newsreader';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import { Newsreader_500Medium, Newsreader_700Bold, useFonts } from '@expo-google-fonts/newsreader';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
 
-import { Button, ErrorText, Screen, T } from '@/components/ui';
+import { AiPermissionProvider } from '@/components/AiPermission';
+import { AuthPage } from '@/components/Shell';
+import { Button, ErrorText, T } from '@/components/ui';
 import { SessionProvider, useSession } from '@/lib/session';
-import { useColors } from '@/lib/theme';
+import { ThemeProvider, useColors, useTheme } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [fontsReady, fontError] = useFonts({ Newsreader_500Medium, Inter_400Regular, Inter_600SemiBold });
-  const c = useColors();
-  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
+  const [fontsReady, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Newsreader_500Medium,
+    Newsreader_700Bold,
+  });
   if (!fontsReady && !fontError) return null;
   return (
-    <ThemeProvider
-      value={{
-        ...base,
-        colors: { ...base.colors, background: c.page, card: c.page, text: c.ink, border: c.line, primary: c.brand },
-      }}>
+    <ThemeProvider>
       <SessionProvider>
-        <Screens />
+        <AiPermissionProvider>
+          <Screens />
+        </AiPermissionProvider>
       </SessionProvider>
     </ThemeProvider>
   );
 }
 
-/** Decides which screens exist for this person: sign-in, setup, or the app. */
+/** Decides which pages exist for this person. Addresses match the website's. */
 function Screens() {
   const session = useSession();
+  const { mode } = useTheme();
+  const c = useColors();
+  const base = mode === 'dark' ? DarkTheme : DefaultTheme;
   const loading = session.status === 'loading';
 
   useEffect(() => {
@@ -41,40 +54,63 @@ function Screens() {
   if (loading) return null;
   if (session.status === 'error') {
     return (
-      <Screen>
+      <AuthPage>
         <T kind="title">Can&apos;t open Prepped</T>
         <ErrorText>{session.message}</ErrorText>
         <Button title="Try again" onPress={() => void session.reload()} />
-      </Screen>
+      </AuthPage>
     );
   }
 
   const signedIn = session.status === 'signedIn';
   const ready = signedIn && session.ageConfirmed && !session.me.needsOnboarding;
+  const student = ready && session.me.role !== 'COMPANY';
+  // Where to go when the current page stops being available, such as after logging in.
+  const home = { name: !signedIn ? 'index' : !ready ? 'onboarding' : student ? 'dashboard' : 'company' };
   return (
-    <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="sign-up" options={{ title: '' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={signedIn && !ready}>
-        <Stack.Screen name="setup" options={{ title: '' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={ready}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="resume/new" options={{ title: 'New resume' }} />
-        <Stack.Screen name="resume/build/[format]" options={{ title: '' }} />
-        <Stack.Screen name="resume/[id]" options={{ title: '' }} />
-        <Stack.Screen name="resume/from-cv" options={{ title: 'Start from my CV' }} />
-        <Stack.Screen name="cover-letters/index" options={{ title: 'Cover letters' }} />
-        <Stack.Screen name="cover-letters/new" options={{ title: 'New cover letter' }} />
-        <Stack.Screen name="cover-letters/[id]" options={{ title: '' }} />
-        <Stack.Screen name="interview/new" options={{ title: 'New interview' }} />
-        <Stack.Screen name="interview/[id]" options={{ title: '' }} />
-        <Stack.Screen name="analysis/[id]" options={{ title: 'Your results' }} />
-        <Stack.Screen name="jobs/[id]" options={{ title: '' }} />
-        <Stack.Screen name="applications" options={{ title: 'My applications' }} />
-      </Stack.Protected>
-    </Stack>
+    <NavigationTheme
+      value={{
+        ...base,
+        colors: { ...base.colors, background: c.page, card: c.page, text: c.ink, border: c.line, primary: c.brand },
+      }}>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={!signedIn} redirectTo={home}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="signup" />
+          <Stack.Screen name="verify-email" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && !ready} redirectTo={home}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+        <Stack.Protected guard={ready && !student} redirectTo={home}>
+          <Stack.Screen name="company" />
+        </Stack.Protected>
+        <Stack.Protected guard={student} redirectTo={home}>
+          <Stack.Screen name="dashboard" />
+          <Stack.Screen name="resume-builder/index" />
+          <Stack.Screen name="resume-builder/[format]" />
+          <Stack.Screen name="resume-builder/from-cv" />
+          <Stack.Screen name="resume-builder/edit/[id]" />
+          <Stack.Screen name="resume-analyzer" />
+          <Stack.Screen name="jobs/index" />
+          <Stack.Screen name="jobs/[id]" />
+          <Stack.Screen name="jobs/applications" />
+          <Stack.Screen name="cover-letters/index" />
+          <Stack.Screen name="cover-letters/new" />
+          <Stack.Screen name="cover-letters/[id]" />
+          <Stack.Screen name="email-templates" />
+          <Stack.Screen name="internships" />
+          <Stack.Screen name="programs" />
+          <Stack.Screen name="interview/index" />
+          <Stack.Screen name="interview/new" />
+          <Stack.Screen name="interview/[id]" />
+        </Stack.Protected>
+        <Stack.Protected guard={ready} redirectTo={home}>
+          <Stack.Screen name="account" />
+        </Stack.Protected>
+      </Stack>
+    </NavigationTheme>
   );
 }

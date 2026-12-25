@@ -55,8 +55,7 @@ export const APPLICATION_LABELS: Record<string, string> = {
   REJECTED: 'Rejected',
 };
 
-export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+export const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
 
 export type CoverLetterSummary = { id: string; companyName: string; jobTitle: string; createdAt: string };
 export type CoverLetter = CoverLetterSummary & { htmlContent: string };

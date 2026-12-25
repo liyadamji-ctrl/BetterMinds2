@@ -1,38 +1,72 @@
-import { useState } from 'react';
+import { createContext, use, useRef, useState, type ReactNode } from 'react';
+import { Modal, Pressable, View } from 'react-native';
 
-import { messageOf } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { Button, Card, ErrorText, T } from './ui';
+import { useTask } from '@/lib/useTask';
+import { Button, Card, ErrorText, Row, T } from './ui';
 
-/** Asked once, before anything is sent to the AI provider. Can be undone in Account. */
-export function AiPermission() {
-  const { savePermissions } = useSession();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const AskContext = createContext<() => Promise<boolean>>(async () => false);
 
-  async function allow() {
-    setBusy(true);
+/**
+ * Call before anything is sent to the AI provider. Resolves to true if the
+ * person has allowed it. The first time, this asks them. They can undo it in Account.
+ */
+export const useAskAi = () => use(AskContext);
+
+export function AiPermissionProvider({ children }: { children: ReactNode }) {
+  const { aiAllowed, savePermissions } = useSession();
+  const [open, setOpen] = useState(false);
+  const answer = useRef<((allowed: boolean) => void) | null>(null);
+  const { busy, error, setError, run } = useTask<'allow'>();
+
+  function ask(): Promise<boolean> {
+    if (aiAllowed) return Promise.resolve(true);
     setError(null);
-    try {
-      await savePermissions({ aiAllowedAt: new Date().toISOString() });
-    } catch (e) {
-      setError(messageOf(e));
-      setBusy(false);
-    }
+    setOpen(true);
+    return new Promise((resolve) => {
+      answer.current = resolve;
+    });
   }
 
+  function finish(allowed: boolean) {
+    setOpen(false);
+    answer.current?.(allowed);
+    answer.current = null;
+  }
+
+  const allow = () =>
+    run('allow', async () => {
+      await savePermissions({ aiAllowedAt: new Date().toISOString() });
+      finish(true);
+    });
+
   return (
-    <Card>
-      <T kind="heading">Can we share your text with our AI provider?</T>
-      <T>
-        Prepped&apos;s AI features run on a company called Groq. When you use one, we send Groq what it needs: your
-        resume or CV, including your name and contact details if they&apos;re in it, your cover letters, the jobs you
-        enter, and your interview answers as text.
-      </T>
-      <T>Groq&apos;s AI writes the feedback and drafts you see. Nothing is sent until you allow it.</T>
-      <T kind="small">You can change your mind any time in Account.</T>
-      <ErrorText>{error}</ErrorText>
-      <Button title="Allow" onPress={() => void allow()} busy={busy} />
-    </Card>
+    <AskContext value={ask}>
+      {children}
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => finish(false)}>
+        <View style={{ flex: 1, justifyContent: 'center', padding: 16 }}>
+          <Pressable
+            accessible={false}
+            onPress={() => finish(false)}
+            style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(28, 39, 51, 0.4)' }}
+          />
+          <Card gap={12}>
+            <T kind="subheading">Can we share your text with our AI provider?</T>
+            <T>
+              Prepped&apos;s AI features run on a company called Groq. When you use one, we send Groq what it needs: your
+              resume or CV, including your name and contact details if they&apos;re in it, your cover letters, the jobs
+              you enter or search for, and your interview answers as text.
+            </T>
+            <T>Groq&apos;s AI writes the feedback and drafts you see. Nothing is sent until you allow it.</T>
+            <T color="muted">You can change your mind any time in Account.</T>
+            <ErrorText>{error}</ErrorText>
+            <Row gap={8}>
+              <Button title="Allow" onPress={() => void allow()} disabled={busy !== null} />
+              <Button title="Not now" variant="ghost" onPress={() => finish(false)} />
+            </Row>
+          </Card>
+        </View>
+      </Modal>
+    </AskContext>
   );
 }

@@ -1,101 +1,218 @@
-import { confidenceSummary, scoreLabel } from '@interview/lib/scoring';
-import type { InterviewQuestion, InterviewReport as Report } from '@interview/types';
-import { View } from 'react-native';
+import { confidenceSummary, perceivedConfidence, scoreLabel } from '@features/interview/lib/scoring';
+import type { InterviewQuestion, InterviewReport as Report } from '@features/interview/types';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { Badge, BulletCard, Card, T, type Tone } from './ui';
+import { fonts, useColors, type Colors } from '@/lib/theme';
+import { Bullets, Card, Col, Eyebrow, Panel, T } from './ui';
 
-const toneOf = (score: number): Tone => (score >= 70 ? 'success' : score >= 55 ? 'warning' : 'danger');
+const toneOf = (score: number): keyof Colors => (score >= 70 ? 'success' : score >= 55 ? 'fair' : 'poor');
 
 const VERDICTS = {
-  'felt-more': 'You felt more confident than you came across. Slow down a little and cut filler words.',
-  'sounded-more': 'You came across more confident than you felt, so trust your preparation.',
-  aligned: 'How confident you felt matches how you came across.',
+  'felt-more':
+    'You felt more confident than you came across. Slow your pace a little, cut filler words and hold eye contact to match how you feel.',
+  'sounded-more':
+    'You came across more confident than you felt. Your delivery is stronger than you think, so trust your preparation.',
+  aligned: 'How confident you felt matches how you came across. That is a good sign of self-awareness.',
 };
 
-function Score({ label, score }: { label: string; score: number | null }) {
-  if (score === null) return null;
+/** Pace, filler words and camera numbers for one answer. */
+export function answerFacts(q: InterviewQuestion, headSteady = false): string {
+  // Without a score there were too few frames for the camera numbers to mean anything.
+  const camera = q.analysis?.cameraScore != null ? q.camera : null;
+  const fillers = q.fillerCount ?? 0;
+  return [
+    q.wordsPerMinute !== null && `${q.wordsPerMinute} words/min`,
+    `${fillers} filler ${fillers === 1 ? 'word' : 'words'}`,
+    camera && `eye contact ${camera.eyeContactPct}%`,
+    camera && headSteady && `head steady ${camera.headSteadyPct}%`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export function Tip({ children, padding = 12 }: { children: string; padding?: number }) {
+  const c = useColors();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <T>{label}</T>
-      <Badge tone={toneOf(score)}>{`${score}/100`}</Badge>
+    <View style={{ borderRadius: 4, backgroundColor: c.page, padding }}>
+      <T>
+        <T weight="medium">Tip: </T>
+        {children}
+      </T>
     </View>
   );
 }
 
-/** Feedback on one answer. Used right after answering and again in the report. */
-export function AnswerFeedback({ question }: { question: InterviewQuestion }) {
-  const { analysis, camera } = question;
-  if (!analysis) return null;
-  const fillers = question.fillerCount ?? 0;
-  const facts = [
-    question.wordsPerMinute !== null && `${question.wordsPerMinute} words a minute`,
-    `${fillers} filler ${fillers === 1 ? 'word' : 'words'}`,
-    // Without a score there were too few frames for the number to mean anything.
-    camera && analysis.cameraScore !== null && `${camera.eyeContactPct}% eye contact`,
-  ];
+function BigNumber({ value, outOf, color, size = 30 }: { value: number; outOf?: number; color: keyof Colors; size?: number }) {
   return (
-    <>
-      <Card>
-        <Score label="What you said" score={analysis.contentScore} />
-        <Score label="How you said it" score={analysis.deliveryScore} />
-        <Score label="On camera" score={analysis.cameraScore} />
-        <T kind="small">{facts.filter(Boolean).join(' · ')}</T>
-      </Card>
-      <BulletCard title="What worked" items={analysis.strengths} />
-      <BulletCard title="What to improve" items={analysis.improvements} />
-      <BulletCard title="Try this" items={[analysis.betterAnswerTip].filter(Boolean)} />
-      <BulletCard title="A strong answer covers" items={[question.lookFor].filter(Boolean)} />
-    </>
+    <T color={color} style={{ fontFamily: fonts.bold, fontSize: size, lineHeight: size * 1.2 }}>
+      {value}
+      {outOf !== undefined && (
+        <T weight="medium" color="muted" style={{ fontSize: size > 30 ? 20 : 16 }}>{` / ${outOf}`}</T>
+      )}
+    </T>
+  );
+}
+
+function ScoreCard({ label, score }: { label: string; score: number | null }) {
+  return (
+    <Card padding={16}>
+      <Eyebrow>{label}</Eyebrow>
+      {score === null ? (
+        <T color="muted" style={{ marginTop: 4 }}>
+          Camera was off or not usable
+        </T>
+      ) : (
+        <View style={{ marginTop: 4 }}>
+          <BigNumber value={score} color={toneOf(score)} />
+          <T kind="xs" color="muted">
+            {scoreLabel(score)}
+          </T>
+        </View>
+      )}
+    </Card>
+  );
+}
+
+function Confidence({ questions }: { questions: InterviewQuestion[] }) {
+  const c = useColors();
+  const { perceived, selfAvg, verdict } = confidenceSummary(questions);
+  if (perceived === null) return null;
+  return (
+    <Card padding={20}>
+      <T kind="base" weight="semibold" header>
+        Confidence
+      </T>
+      <Col gap={16} style={{ marginTop: 12 }}>
+        <Col gap={4}>
+          <Eyebrow>How You Felt</Eyebrow>
+          {selfAvg === null ? (
+            <T color="muted">You did not rate your confidence.</T>
+          ) : (
+            <View>
+              <BigNumber value={selfAvg} outOf={5} color="ink" />
+              <T kind="xs" color="muted">
+                Your own rating, averaged
+              </T>
+            </View>
+          )}
+        </Col>
+        <Col gap={4}>
+          <Eyebrow>How You Came Across</Eyebrow>
+          <View>
+            <BigNumber value={perceived} outOf={100} color={toneOf(perceived)} />
+            <T kind="xs" color="muted">
+              From pace, filler words and eye contact
+            </T>
+          </View>
+        </Col>
+      </Col>
+      {verdict && (
+        <View style={{ marginTop: 16, borderRadius: 4, backgroundColor: c.page, padding: 12 }}>
+          <T>{VERDICTS[verdict]}</T>
+        </View>
+      )}
+    </Card>
+  );
+}
+
+function ListPanel({ title, items, bg, border }: { title: string; items: string[]; bg: keyof Colors; border: keyof Colors }) {
+  if (items.length === 0) return null;
+  return (
+    <Panel bg={bg} border={border} gap={8}>
+      <T kind="base" weight="semibold" header>
+        {title}
+      </T>
+      <Bullets items={items} gap={6} />
+    </Panel>
+  );
+}
+
+/** One question in the report. Tap to see the answer. */
+function Answer({ number, question: q }: { number: number; question: InterviewQuestion }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const Arrow = open ? ChevronDown : ChevronRight;
+  return (
+    <Card padding={16}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        hitSlop={8}
+        style={{ flexDirection: 'row', gap: 4 }}>
+        <View style={{ paddingTop: 2 }}>
+          <Arrow size={16} color={c.ink} />
+        </View>
+        <T weight="medium" style={{ flex: 1 }}>
+          {`${number}. ${q.question}`}
+          {q.analysis && (
+            <T kind="xs" weight="semibold" color={toneOf(q.analysis.contentScore)}>
+              {`   content ${q.analysis.contentScore}`}
+            </T>
+          )}
+          {q.analysis && typeof q.selfConfidence === 'number' && (
+            <T kind="xs" color="muted">{`   felt ${q.selfConfidence}/5 · sounded ${perceivedConfidence(q)}`}</T>
+          )}
+        </T>
+      </Pressable>
+      {open &&
+        (q.analysis ? (
+          <Col gap={12} style={{ marginTop: 12 }}>
+            <View>
+              <Eyebrow>Your Answer</Eyebrow>
+              <T>{q.transcript || '(nothing recorded)'}</T>
+            </View>
+            <T kind="xs" color="muted">
+              {answerFacts(q, true)}
+            </T>
+            <Bullets items={q.analysis.improvements} />
+            {q.analysis.betterAnswerTip !== '' && <Tip padding={8}>{q.analysis.betterAnswerTip}</Tip>}
+          </Col>
+        ) : (
+          <T color="muted" style={{ marginTop: 8 }}>
+            Not answered.
+          </T>
+        ))}
+    </Card>
   );
 }
 
 export function InterviewReport({ report, questions }: { report: Report; questions: InterviewQuestion[] }) {
-  const confidence = confidenceSummary(questions);
   return (
     <>
-      <T kind="title">{`${report.overallScore}/100`}</T>
-      <Badge tone={toneOf(report.overallScore)}>{scoreLabel(report.overallScore)}</Badge>
-      <T>{report.summary}</T>
       <Card>
-        <Score label="What you said" score={report.contentScore} />
-        <Score label="How you said it" score={report.deliveryScore} />
-        <Score label="On camera" score={report.cameraScore} />
+        <T color="muted">Overall Score</T>
+        <BigNumber value={report.overallScore} outOf={100} color={toneOf(report.overallScore)} size={48} />
+        <T weight="medium" style={{ marginTop: 4 }}>
+          {scoreLabel(report.overallScore)}
+        </T>
+        <T style={{ marginTop: 12 }}>{report.summary}</T>
       </Card>
-      {confidence.perceived !== null && (
-        <Card>
-          <T kind="heading">Confidence</T>
-          {confidence.selfAvg !== null && <T>You felt {confidence.selfAvg} out of 5.</T>}
-          <T>You came across at {confidence.perceived} out of 100.</T>
-          {confidence.verdict && <T>{VERDICTS[confidence.verdict]}</T>}
-        </Card>
-      )}
-      <BulletCard title="What went well" items={report.strengths} />
-      <BulletCard title="What to improve" items={report.improvements} />
-      <BulletCard title="Practice next" items={report.nextSteps} />
-
-      <T kind="heading">Your answers</T>
-      {questions.map((q, i) => (
-        <Card key={q.id}>
-          <T kind="bold">{`${i + 1}. ${q.question}`}</T>
-          {q.analysis ? (
-            <>
-              <Badge tone={toneOf(q.analysis.contentScore)}>{`${q.analysis.contentScore}/100`}</Badge>
-              <T>{q.transcript || 'Nothing was recorded.'}</T>
-              {q.analysis.improvements.map((item, n) => (
-                <T key={n} kind="small">
-                  {item}
-                </T>
-              ))}
-              {q.analysis.betterAnswerTip !== '' && <T kind="small">{q.analysis.betterAnswerTip}</T>}
-            </>
-          ) : (
-            <T kind="small">Not answered</T>
-          )}
-        </Card>
-      ))}
-      <T kind="small">
-        These scores are a practice guide. AI judges what you said. Pace, filler words and camera numbers are estimates.
-        No audio or video is saved.
+      <Col gap={12}>
+        <ScoreCard label="Answer Quality" score={report.contentScore} />
+        <ScoreCard label="Delivery (pace, fillers)" score={report.deliveryScore} />
+        <ScoreCard label="Camera Presence" score={report.cameraScore} />
+      </Col>
+      <Confidence questions={questions} />
+      <Col gap={16}>
+        <ListPanel title="What Went Well" items={report.strengths} bg="well" border="successSoft" />
+        <ListPanel title="Key Things to Improve" items={report.improvements} bg="warningSoft" border="warningSoft" />
+      </Col>
+      <ListPanel title="Practice Next" items={report.nextSteps} bg="soft" border="sky" />
+      <Col gap={12}>
+        <T kind="lg" header>
+          Question by Question
+        </T>
+        {questions.map((q, i) => (
+          <Answer key={q.id} number={i + 1} question={q} />
+        ))}
+      </Col>
+      <T kind="xs" color="muted">
+        Scores are a practice guide: answer quality is judged by AI, delivery is computed from pace and filler words, and
+        camera presence is an on-device estimate of eye contact and head steadiness. No audio or video is saved.
       </T>
     </>
   );

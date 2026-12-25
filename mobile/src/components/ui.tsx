@@ -1,200 +1,405 @@
-import type { ReactNode } from 'react';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import Check from 'lucide-react-native/icons/check';
+import { Children, type ReactNode } from 'react';
 import {
+  ActionSheetIOS,
   ActivityIndicator,
   Pressable,
-  RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
   type TextInputProps,
   type TextProps,
+  type ViewProps,
 } from 'react-native';
 
-import { fonts, useColors } from '@/lib/theme';
+import { fonts, shadows, useColors, type Colors } from '@/lib/theme';
+
+/*
+ * The website's building blocks, rebuilt for iPhone. Sizes, colors and corners
+ * match components/ui and components/meadow on the website at phone width.
+ */
 
 /* ---------- Text ---------- */
-type Kind = 'title' | 'heading' | 'body' | 'bold' | 'small';
-const textStyles = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 34, lineHeight: 40 },
-  heading: { fontFamily: fonts.serif, fontSize: 23, lineHeight: 29 },
-  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
-  bold: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
-  small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
+const kinds = StyleSheet.create({
+  hero: { fontFamily: fonts.serif, fontSize: 44, lineHeight: 48, letterSpacing: -0.88 },
+  title: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 38, letterSpacing: -0.32 },
+  heading: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 34 },
+  subheading: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 32 },
+  xl: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 28 },
+  lead: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26 },
+  lg: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24 },
+  base: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
+  md: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
+  sm: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
+  xs: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16 },
 });
+const HEADERS = ['hero', 'title', 'heading', 'subheading'];
 
-export function T({ kind = 'body', color, style, ...props }: TextProps & { kind?: Kind; color?: string }) {
+export type TextKind = keyof typeof kinds;
+type TProps = TextProps & {
+  kind?: TextKind;
+  color?: keyof Colors;
+  weight?: 'regular' | 'medium' | 'semibold' | 'bold';
+  /** Marks it as a heading for VoiceOver. Serif kinds already are. */
+  header?: boolean;
+};
+
+export function T({ kind = 'sm', color, weight, header, style, ...props }: TProps) {
   const c = useColors();
-  const fallback = kind === 'title' || kind === 'heading' ? c.brand : kind === 'small' ? c.muted : c.ink;
+  const serif = HEADERS.includes(kind);
   return (
     <Text
-      accessibilityRole={kind === 'title' || kind === 'heading' ? 'header' : undefined}
+      accessibilityRole={serif || header ? 'header' : undefined}
       {...props}
-      style={[textStyles[kind], { color: color ?? fallback }, style]}
+      style={[
+        kinds[kind],
+        { color: c[color ?? (serif ? 'brand' : 'ink')] },
+        weight && { fontFamily: fonts[weight] },
+        style,
+      ]}
     />
   );
 }
 
-/* ---------- Layout ---------- */
-export function Screen({ children, onRefresh }: { children: ReactNode; onRefresh?: () => Promise<void> }) {
-  const c = useColors();
+/** Small capitals above a value or a question. */
+export function Eyebrow({ children, color = 'muted' }: { children: string; color?: keyof Colors }) {
   return (
-    <ScrollView
-      style={{ backgroundColor: c.page }}
-      contentContainerStyle={styles.screen}
-      contentInsetAdjustmentBehavior="automatic"
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-      refreshControl={onRefresh && <RefreshControl refreshing={false} onRefresh={() => void onRefresh()} />}>
+    <T kind="xs" weight="medium" color={color} style={{ textTransform: 'uppercase' }}>
       {children}
-    </ScrollView>
+    </T>
   );
 }
 
-export function Card({ children, onPress, label }: { children: ReactNode; onPress?: () => void; label?: string }) {
+export function Link({ children, onPress, kind = 'sm', weight }: { children: ReactNode; onPress: () => void } & Pick<TProps, 'kind' | 'weight'>) {
+  return (
+    <T kind={kind} weight={weight} color="brand" accessibilityRole="link" onPress={onPress} suppressHighlighting>
+      {children}
+    </T>
+  );
+}
+
+/* ---------- Layout ---------- */
+type StackProps = ViewProps & { gap?: number };
+export const Col = ({ gap = 0, style, ...props }: StackProps) => <View {...props} style={[{ gap }, style]} />;
+export const Row = ({ gap = 0, style, ...props }: StackProps) => (
+  <View {...props} style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]} />
+);
+
+export function Card({ padding = 24, gap = 0, style, ...props }: StackProps & { padding?: number }) {
   const c = useColors();
-  const box = [styles.card, { backgroundColor: c.card, borderColor: c.line }];
-  if (!onPress) return <View style={box}>{children}</View>;
+  return <View {...props} style={[styles.card, { backgroundColor: c.card, padding, gap }, style]} />;
+}
+
+export function PressCard({ label, onPress, children, padding = 20 }: { label: string; onPress: () => void; children: ReactNode; padding?: number }) {
+  const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [box, pressed && { opacity: 0.7 }]}>
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: c.card, padding, gap: 16, boxShadow: pressed ? shadows.float : shadows.card },
+      ]}>
       {children}
     </Pressable>
   );
 }
 
-/** A titled list. Shows nothing when there are no items. */
-export function BulletCard({ title, items }: { title: string; items: string[] }) {
-  if (items.length === 0) return null;
+/** A tinted box with an outline, for tips and results that need to stand out. */
+export function Panel({ bg, border, padding = 20, gap = 0, style, ...props }: StackProps & { bg: keyof Colors; border?: keyof Colors; padding?: number }) {
+  const c = useColors();
   return (
-    <Card>
-      <T kind="heading">{title}</T>
-      {items.map((item, i) => (
-        <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
-          <T accessible={false}>•</T>
-          <T style={{ flex: 1 }}>{item}</T>
-        </View>
+    <View
+      {...props}
+      style={[{ borderRadius: 22, borderWidth: 1, borderColor: c[border ?? bg], backgroundColor: c[bg], padding, gap }, style]}
+    />
+  );
+}
+
+/** One card with a line between each row. */
+export function ListCard({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return (
+    <Card padding={0}>
+      {Children.map(children, (child, i) => (
+        <View style={i > 0 && { borderTopWidth: 1, borderTopColor: c.line }}>{child}</View>
       ))}
     </Card>
   );
 }
 
-/* ---------- Controls ---------- */
+export function PageTitle({ title, description, size = 'md' }: { title: string; description?: string; size?: 'sm' | 'md' | 'base' }) {
+  return (
+    <Col gap={size === 'md' ? 8 : 4}>
+      <T kind="title">{title}</T>
+      {description && (
+        <T kind={size} color="muted">
+          {description}
+        </T>
+      )}
+    </Col>
+  );
+}
+
+export function Empty({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
+  return (
+    <Card padding={32} style={{ alignItems: 'center' }}>
+      <T kind="subheading">{title}</T>
+      {description && (
+        <T kind="md" color="muted" style={{ marginTop: 8, textAlign: 'center' }}>
+          {description}
+        </T>
+      )}
+      {children && <View style={{ marginTop: 20 }}>{children}</View>}
+    </Card>
+  );
+}
+
+export function Monogram({ name }: { name: string }) {
+  const c = useColors();
+  return (
+    <View
+      accessible={false}
+      style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontFamily: fonts.serif, fontSize: 20, color: c.brand }}>{(name.trim()[0] ?? '?').toUpperCase()}</Text>
+    </View>
+  );
+}
+
+export function Bullets({ items, kind = 'sm', color, gap = 4 }: { items: string[]; kind?: TextKind; color?: keyof Colors; gap?: number }) {
+  return (
+    <Col gap={gap}>
+      {items.map((item, i) => (
+        <View key={i} style={{ flexDirection: 'row' }}>
+          <T kind={kind} color={color} accessible={false} style={{ minWidth: 20, paddingLeft: 4 }}>
+            •
+          </T>
+          <T kind={kind} color={color} style={{ flex: 1 }}>
+            {item}
+          </T>
+        </View>
+      ))}
+    </Col>
+  );
+}
+
+/* ---------- Buttons ---------- */
 type ButtonProps = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
-  busy?: boolean;
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  /** "md" is most buttons. "lg", "xl" and "sm" are the website's call-to-action sizes. */
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'hero';
   disabled?: boolean;
+  /** Fills the space left in a row. */
+  grow?: boolean;
+  icon?: ReactNode;
+  /** Softly rounded instead of a pill. */
+  square?: boolean;
 };
 
-export function Button({ title, onPress, variant = 'primary', busy = false, disabled = false }: ButtonProps) {
+const sizes = {
+  sm: { minHeight: 36, paddingHorizontal: 16, fontSize: 13, font: fonts.semibold },
+  md: { minHeight: 36, paddingHorizontal: 16, fontSize: 14, font: fonts.medium },
+  lg: { minHeight: 44, paddingHorizontal: 24, fontSize: 14, font: fonts.semibold },
+  xl: { minHeight: 52, paddingHorizontal: 32, fontSize: 15, font: fonts.semibold },
+  hero: { minHeight: 56, paddingHorizontal: 32, fontSize: 17, font: fonts.semibold },
+};
+
+export function Button({ title, onPress, variant = 'primary', size = 'md', disabled = false, grow = false, icon, square = false }: ButtonProps) {
   const c = useColors();
   const look = {
     primary: { bg: c.brand, border: c.brand, text: c.onBrand },
     secondary: { bg: c.card, border: c.lineStrong, text: c.ink },
-    danger: { bg: c.dangerSoft, border: c.dangerSoft, text: c.danger },
+    ghost: { bg: 'transparent', border: 'transparent', text: size === 'md' ? c.muted : c.brand },
+    danger: { bg: c.danger, border: c.danger, text: c.card },
   }[variant];
-  const off = disabled || busy;
+  if (size === 'hero' && variant === 'secondary') Object.assign(look, { border: c.line, text: c.brand });
+  const { font, fontSize, ...box } = sizes[size];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: off, busy }}
-      disabled={off}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
+      // The buttons are as slim as the website's, so accept taps just outside them.
+      hitSlop={6}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: look.bg, borderColor: look.border, opacity: off ? 0.5 : pressed ? 0.8 : 1 },
+        box,
+        { backgroundColor: look.bg, borderColor: look.border, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
+        square && { borderRadius: 14 },
+        grow && { flex: 1 },
       ]}>
-      {busy && <ActivityIndicator color={look.text} />}
-      <T kind="bold" color={look.text}>
-        {title}
+      <Text style={{ fontFamily: font, fontSize, lineHeight: 20, color: look.text, textAlign: 'center' }}>{title}</Text>
+      {icon}
+    </Pressable>
+  );
+}
+
+/** A small rounded choice, like the AI presets. */
+type ChipProps = {
+  label: string;
+  onPress: () => void;
+  selected?: boolean;
+  disabled?: boolean;
+  role?: 'button' | 'radio';
+  size?: 'xs' | 'sm';
+  /** A lighter outline, for suggestions. */
+  quiet?: boolean;
+  /** Read out by VoiceOver when the label doesn't say what a tap does. */
+  hint?: string;
+};
+
+export function Chip({ label, onPress, selected = false, disabled = false, role = 'button', size = 'xs', quiet = false, hint }: ChipProps) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityState={role === 'radio' ? { checked: selected, disabled } : { selected, disabled }}
+      accessibilityHint={hint}
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={6}
+      style={{
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: selected ? c.brand : quiet ? c.sky : c.lineStrong,
+        backgroundColor: selected ? c.brand : c.card,
+        paddingHorizontal: 12,
+        paddingVertical: 5,
+      }}>
+      <T kind={size} weight={role === 'radio' ? 'medium' : 'regular'} color={selected ? 'onBrand' : 'ink'}>
+        {label}
       </T>
     </Pressable>
   );
 }
 
-export function Field({ label, hint, style, ...props }: TextInputProps & { label: string; hint?: string }) {
+/* ---------- Form fields ---------- */
+export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
   const c = useColors();
   return (
-    <View style={styles.field}>
-      <T kind="bold">{label}</T>
-      {hint && <T kind="small">{hint}</T>}
+    <Col gap={6}>
+      <T weight="medium">{label}</T>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={c.muted}
+        placeholderTextColor={c.placeholder}
         {...props}
         style={[
           styles.input,
-          { backgroundColor: c.card, borderColor: c.lineStrong, color: c.ink },
-          props.multiline && styles.multiline,
+          { borderColor: c.lineStrong, color: c.ink },
+          props.multiline && { minHeight: 96, lineHeight: 20, textAlignVertical: 'top' },
+          props.editable === false && { opacity: 0.6 },
           style,
         ]}
       />
-    </View>
+    </Col>
   );
 }
 
-/** A row of pills where one is picked. */
-export function Choice<V extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: readonly { value: V; label: string }[];
-  value: V;
-  onChange: (value: V) => void;
-}) {
+type Option = { value: string; label: string };
+
+/** A drop-down. Opens the iPhone's own menu of choices. */
+export function SelectField({ label, value, options, onChange }: { label: string; value: string; options: readonly Option[]; onChange: (value: string) => void }) {
+  const c = useColors();
+  const current = options.find((o) => o.value === value)?.label ?? '';
+
+  function choose() {
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title: label, options: [...options.map((o) => o.label), 'Cancel'], cancelButtonIndex: options.length },
+      (i) => {
+        if (i < options.length) onChange(options[i].value);
+      },
+    );
+  }
+
+  return (
+    <Col gap={6}>
+      <T weight="medium">{label}</T>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityValue={{ text: current }}
+        onPress={choose}
+        style={[styles.input, { borderColor: c.lineStrong, backgroundColor: c.card, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+        <T numberOfLines={1} style={{ flex: 1 }}>
+          {current}
+        </T>
+        <ChevronDown size={16} color={c.ink} />
+      </Pressable>
+    </Col>
+  );
+}
+
+type CheckboxProps = { label: string; value: boolean; onChange: (value: boolean) => void; style?: ViewProps['style'] };
+
+export function Checkbox({ label, value, onChange, style }: CheckboxProps) {
   const c = useColors();
   return (
-    <View style={styles.row} accessibilityRole="radiogroup">
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <Pressable
-            key={o.value}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
-            onPress={() => onChange(o.value)}
-            style={[styles.pill, { backgroundColor: on ? c.brand : c.card, borderColor: on ? c.brand : c.line }]}>
-            <T kind="small" color={on ? c.onBrand : c.ink}>
-              {o.label}
-            </T>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      hitSlop={10}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, style]}>
+      <View
+        style={{
+          width: 16,
+          height: 16,
+          borderRadius: 4,
+          borderWidth: 1,
+          borderColor: value ? '#0a7aff' : c.lineStrong,
+          backgroundColor: value ? '#0a7aff' : c.card,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        {value && <Check size={12} strokeWidth={3} color="#ffffff" />}
+      </View>
+      <T style={{ flexShrink: 1 }}>{label}</T>
+    </Pressable>
   );
 }
 
 /* ---------- Status ---------- */
-export type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger';
+const tones = {
+  neutral: ['sunken', 'ink'],
+  brand: ['soft', 'brand'],
+  success: ['successSoft', 'success'],
+  warning: ['warningSoft', 'warning'],
+  danger: ['dangerSoft', 'danger'],
+  seafoam: ['seafoam', 'onSeafoam'],
+} as const;
+export type Tone = keyof typeof tones;
 
-export function Badge({ children, tone = 'neutral' }: { children: string; tone?: Tone }) {
+export function Badge({ children, tone = 'neutral', small = false }: { children: string; tone?: Tone; small?: boolean }) {
   const c = useColors();
-  const [bg, text] = {
-    neutral: [c.sunken, c.ink],
-    brand: [c.soft, c.brand],
-    success: [c.successSoft, c.success],
-    warning: [c.warningSoft, c.warning],
-    danger: [c.dangerSoft, c.danger],
-  }[tone];
+  const [bg, text] = tones[tone];
   return (
-    <View style={[styles.badge, { backgroundColor: bg }]}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: text }}>{children}</Text>
+    <View
+      style={{
+        alignSelf: small ? 'center' : 'flex-start',
+        justifyContent: 'center',
+        height: small ? 20 : 26,
+        paddingHorizontal: small ? 10 : 12,
+        borderRadius: 13,
+        backgroundColor: c[bg],
+      }}>
+      <T kind="xs" weight="semibold" color={text}>
+        {children}
+      </T>
     </View>
   );
 }
 
 export function ErrorText({ children }: { children: string | null }) {
-  const c = useColors();
   if (!children) return null;
   return (
-    <T kind="small" color={c.danger} accessibilityRole="alert">
+    <T color="danger" accessibilityRole="alert">
       {children}
     </T>
   );
@@ -204,7 +409,7 @@ export function ErrorText({ children }: { children: string | null }) {
 export function Pending({ error, onRetry }: { error: string | null; onRetry: () => void }) {
   if (!error) return <ActivityIndicator style={{ marginTop: 40 }} accessibilityLabel="Loading" />;
   return (
-    <Card>
+    <Card gap={16}>
       <ErrorText>{error}</ErrorText>
       <Button title="Try again" variant="secondary" onPress={onRetry} />
     </Card>
@@ -212,30 +417,24 @@ export function Pending({ error, onRetry }: { error: string | null; onRetry: () 
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: 20, gap: 18, paddingBottom: 48 },
-  card: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 18, gap: 10 },
+  card: { borderRadius: 22, boxShadow: shadows.card },
   button: {
-    minHeight: 50,
-    borderRadius: 25,
+    flexShrink: 1,
+    borderRadius: 999,
     borderWidth: 1,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
+    paddingVertical: 7,
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  field: { gap: 6 },
   input: {
     borderWidth: 1,
     borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontFamily: fonts.body,
-    fontSize: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    minHeight: 38,
+    fontFamily: fonts.regular,
+    fontSize: 14,
   },
-  multiline: { minHeight: 110, textAlignVertical: 'top' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { borderRadius: 22, borderWidth: 1, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' },
-  badge: { alignSelf: 'flex-start', borderRadius: 13, paddingHorizontal: 11, paddingVertical: 4 },
 });

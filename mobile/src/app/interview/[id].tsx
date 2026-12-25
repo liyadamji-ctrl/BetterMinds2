@@ -1,16 +1,19 @@
-import type { CameraMetrics, InterviewQuestion, InterviewReport as Report } from '@interview/types';
+import { perceivedConfidence } from '@features/interview/lib/scoring';
+import type { CameraMetrics, InterviewQuestion, InterviewReport as Report } from '@features/interview/types';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { TextInput, View } from 'react-native';
 
-import { AiPermission } from '@/components/AiPermission';
+import { useAskAi } from '@/components/AiPermission';
 import { InterviewCamera, type InterviewCameraHandle } from '@/components/InterviewCamera';
-import { AnswerFeedback, InterviewReport } from '@/components/InterviewReport';
-import { Button, Card, Choice, ErrorText, Field, Pending, Screen, T } from '@/components/ui';
-import { api, messageOf } from '@/lib/api';
-import { useSession } from '@/lib/session';
+import { answerFacts, InterviewReport, Tip } from '@/components/InterviewReport';
+import { Page } from '@/components/Shell';
+import { Bullets, Button, Card, Chip, Col, ErrorText, Eyebrow, Panel, Pending, Row, T } from '@/components/ui';
+import { api } from '@/lib/api';
+import { fonts, useColors } from '@/lib/theme';
 import { useSpeech } from '@/lib/useSpeech';
+import { useTask } from '@/lib/useTask';
 
 type Interview = {
   id: string;
@@ -22,115 +25,90 @@ type Interview = {
 
 export default function InterviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { aiAllowed } = useSession();
   const [interview, setInterview] = useState<Interview | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [answering, setAnswering] = useState(false); // hides Delete, so it can't be hit mid-answer
+  const { error, run } = useTask<'load'>();
 
   // Loaded once, not on every visit, so coming back never interrupts an answer.
-  async function load() {
-    setError(null);
-    try {
+  const load = () =>
+    run('load', async () => {
       setInterview((await api<{ interview: Interview }>(`/api/interview/sessions/${id}`)).interview);
-    } catch (e) {
-      setError(messageOf(e));
-    }
-  }
+    });
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  function remove() {
-    Alert.alert('Delete this interview?', "Your answers and report are deleted too. This can't be undone.", [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          void api(`/api/interview/sessions/${id}`, { method: 'DELETE' })
-            .then(() => router.back())
-            .catch((e: unknown) => setError(messageOf(e))),
-      },
-    ]);
-  }
-
-  return (
-    <Screen>
-      <Stack.Screen options={{ title: interview?.jobTitle ?? '' }} />
-      {!interview ? (
+  if (!interview) {
+    return (
+      <Page>
         <Pending error={error} onRetry={() => void load()} />
-      ) : (
+      </Page>
+    );
+  }
+  const { jobTitle, companyName, questions, report } = interview;
+  return (
+    <Page>
+      <T kind="title">{companyName ? `${jobTitle} at ${companyName}` : jobTitle}</T>
+      {report ? (
         <>
-          {interview.report ? (
-            <InterviewReport report={interview.report} questions={interview.questions} />
-          ) : aiAllowed ? (
-            <Room
-              id={id}
-              questions={interview.questions}
-              onAnswered={(q) =>
-                setInterview({ ...interview, questions: interview.questions.map((x) => (x.id === q.id ? q : x)) })
-              }
-              onAnswering={setAnswering}
-              onReport={(report) => setInterview({ ...interview, report })}
-            />
-          ) : (
-            <AiPermission />
-          )}
-          <ErrorText>{error}</ErrorText>
-          {!(answering && !interview.report) && (
-            <Button title="Delete interview" variant="danger" onPress={remove} />
-          )}
+          <InterviewReport report={report} questions={questions} />
+          <Row gap={12}>
+            <Button title="Practice Again" onPress={() => router.push('/interview/new')} />
+            <Button title="All Sessions" variant="secondary" onPress={() => router.push('/interview')} />
+          </Row>
         </>
+      ) : (
+        <Room
+          id={id}
+          jobTitle={jobTitle}
+          questions={questions}
+          onAnswered={(q) => setInterview({ ...interview, questions: questions.map((x) => (x.id === q.id ? q : x)) })}
+          onReport={(next) => setInterview({ ...interview, report: next })}
+        />
       )}
-    </Screen>
+    </Page>
   );
 }
 
-type Phase = 'ready' | 'listening' | 'stopping' | 'review' | 'scoring' | 'feedback';
+type Phase = 'idle' | 'recording' | 'stopping' | 'edit' | 'analyzing' | 'feedback';
 
-const FEELINGS = ['Not at all', 'A little', 'Somewhat', 'Confident', 'Very'].map((label, i) => ({
-  value: String(i + 1),
-  label,
-}));
+const FEELINGS = ['Not at all', 'A little', 'Somewhat', 'Confident', 'Very confident'];
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-
-/** Goes through the questions one at a time: answer, check the words, see feedback. */
-function Room({
-  id,
-  questions,
-  onAnswered,
-  onAnswering,
-  onReport,
-}: {
+type RoomProps = {
   id: string;
+  jobTitle: string;
   questions: InterviewQuestion[];
   onAnswered: (question: InterviewQuestion) => void;
-  onAnswering: (answering: boolean) => void;
   onReport: (report: Report) => void;
-}) {
+};
+
+/** Goes through the questions one at a time: answer, check the words, see feedback. */
+function Room({ id, jobTitle, questions, onAnswered, onReport }: RoomProps) {
+  const c = useColors();
+  const askAi = useAskAi();
   const firstOpen = questions.findIndex((q) => !q.analysis);
   const [index, setIndex] = useState(firstOpen === -1 ? questions.length - 1 : firstOpen);
-  const [phase, setPhase] = useState<Phase>(firstOpen === -1 ? 'feedback' : 'ready');
+  const [phase, setPhase] = useState<Phase>(firstOpen === -1 ? 'feedback' : 'idle');
+  const [typing, setTyping] = useState(false);
   const [answer, setAnswer] = useState('');
-  const [feeling, setFeeling] = useState('');
+  const [feeling, setFeeling] = useState<number | null>(null);
   const [seconds, setSeconds] = useState(0);
-  const [finishing, setFinishing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [camera, setCamera] = useState<'off' | 'starting' | 'on' | 'failed'>('off');
+  const [camera, setCamera] = useState<'off' | 'loading' | 'on' | 'failed'>('off');
+  const { busy, error, setError, run } = useTask<'answer' | 'finish'>();
 
   const speech = useSpeech();
   const cameraView = useRef<InterviewCameraHandle>(null);
   const startedAt = useRef(0);
-  const spoken = useRef<{ durationSec: number; camera: CameraMetrics | null }>({ durationSec: 0, camera: null });
+  const [spoken, setSpoken] = useState<{ durationSec: number; camera: CameraMetrics | null }>({ durationSec: 0, camera: null });
 
   const question = questions[index];
   const answered = questions.filter((q) => q.analysis).length;
-  const last = index === questions.length - 1;
+  const allAnswered = answered === questions.length;
+  const recording = phase === 'recording' || phase === 'stopping';
+  const finishing = busy === 'finish';
 
   useEffect(() => {
-    if (phase !== 'listening') return;
+    if (phase !== 'recording') return;
     const tick = setInterval(() => setSeconds(Math.round((Date.now() - startedAt.current) / 1000)), 500);
     // Stops the screen from locking mid-answer. Not worth interrupting anyone if it fails.
     activateKeepAwakeAsync('interview').catch(() => {});
@@ -140,155 +118,294 @@ function Room({
     };
   }, [phase]);
 
-  useEffect(() => onAnswering(phase !== 'ready' && phase !== 'feedback'), [phase, onAnswering]);
-
-  async function listen() {
+  async function startRecording() {
     setError(null);
     if (!(await speech.start())) return;
     setSeconds(0);
+    setFeeling(null);
     startedAt.current = Date.now();
     cameraView.current?.start();
-    setPhase('listening');
+    setPhase('recording');
   }
 
-  async function stopListening() {
+  async function stopRecording() {
     const durationSec = Math.round((Date.now() - startedAt.current) / 1000);
     setPhase('stopping');
     const [words, metrics] = await Promise.all([speech.stop(), cameraView.current?.stop() ?? null]);
-    spoken.current = { durationSec, camera: metrics };
+    setSpoken({ durationSec, camera: metrics });
     setAnswer(words);
-    setPhase('review');
+    setPhase('edit');
   }
 
-  function type() {
+  function startTyping() {
     setError(null);
-    spoken.current = { durationSec: 0, camera: null };
+    setSpoken({ durationSec: 0, camera: null });
     setAnswer('');
-    setPhase('review');
+    setFeeling(null);
+    setPhase('edit');
   }
 
   async function submit() {
-    setPhase('scoring');
-    setError(null);
-    try {
-      const { question: scored } = await api<{ question: InterviewQuestion }>(`/api/interview/sessions/${id}/answer`, {
+    if (!(await askAi())) return;
+    setPhase('analyzing');
+    let scored = false;
+    await run('answer', async () => {
+      const result = await api<{ question: InterviewQuestion }>(`/api/interview/sessions/${id}/answer`, {
         method: 'POST',
-        body: {
-          questionId: question.id,
-          transcript: answer.trim(),
-          ...spoken.current,
-          selfConfidence: feeling ? Number(feeling) : null,
-        },
+        body: { questionId: question.id, transcript: answer.trim(), ...spoken, selfConfidence: feeling },
       });
-      onAnswered(scored);
-      setPhase('feedback');
-    } catch (e) {
-      setError(messageOf(e));
-      setPhase('review');
-    }
+      onAnswered(result.question);
+      scored = true;
+    });
+    setPhase(scored ? 'feedback' : 'edit');
+  }
+
+  async function finish() {
+    if (!(await askAi())) return;
+    await run('finish', async () => {
+      const { report } = await api<{ report: Report }>(`/api/interview/sessions/${id}/finish`, { method: 'POST' });
+      onReport(report);
+    });
   }
 
   function next() {
     setIndex(index + 1);
     setAnswer('');
-    setFeeling('');
-    setPhase('ready');
+    setPhase('idle');
   }
 
-  async function finish() {
-    setFinishing(true);
-    setError(null);
-    try {
-      const { report } = await api<{ report: Report }>(`/api/interview/sessions/${id}/finish`, { method: 'POST' });
-      onReport(report);
-    } catch (e) {
-      setError(messageOf(e));
-      setFinishing(false);
-    }
-  }
-
-  const speaking = phase === 'listening' || phase === 'stopping';
   return (
     <>
-      <T kind="small">{`Question ${index + 1} of ${questions.length}`}</T>
-      <T kind="heading">{question.question}</T>
-      {(camera === 'starting' || camera === 'on') && (
-        <InterviewCamera ref={cameraView} onReady={() => setCamera('on')} onFailed={() => setCamera('failed')} />
-      )}
+      <Col gap={20}>
+        <Col gap={8}>
+          <Eyebrow>{`${jobTitle} · Question ${index + 1} of ${questions.length} · ${answered} answered`}</Eyebrow>
+          <View style={{ height: 6, borderRadius: 4, overflow: 'hidden', backgroundColor: c.line }}>
+            <View style={{ height: 6, width: `${(answered / questions.length) * 100}%`, backgroundColor: c.brand }} />
+          </View>
+        </Col>
 
-      {phase === 'ready' && (
-        <>
-          <T>Answer out loud, like it&apos;s the real thing. Aim for one to two minutes.</T>
-          <Button title="Start answering" onPress={() => void listen()} disabled={camera === 'starting'} />
-          <Button title="Type instead" variant="secondary" onPress={type} />
-          <Button
-            title={camera === 'on' || camera === 'starting' ? 'Turn camera off' : 'Turn camera on'}
-            variant="secondary"
-            onPress={() => setCamera(camera === 'on' || camera === 'starting' ? 'off' : 'starting')}
-          />
-          <T kind="small">
-            {camera === 'failed'
-              ? "The camera couldn't start. You can keep going without it, or allow it in Settings."
-              : 'The camera is optional. It estimates eye contact on your iPhone, and no video is saved or sent.'}
+        <Card gap={4}>
+          <Eyebrow color="brand">{question.category}</Eyebrow>
+          <T kind="xl" header>
+            {question.question}
           </T>
-        </>
-      )}
-
-      {speaking && (
-        <Card>
-          <T kind="bold">{phase === 'listening' ? `Listening ${clock(seconds)}` : 'Finishing…'}</T>
-          <T>{speech.text || 'Start speaking.'}</T>
-          <Button title="I'm done" onPress={() => void stopListening()} busy={phase === 'stopping'} />
         </Card>
-      )}
-      {(phase === 'ready' || speaking) && <ErrorText>{speech.error}</ErrorText>}
 
-      {(phase === 'review' || phase === 'scoring') && (
-        <>
-          <Field
-            label="Your answer"
-            hint={spoken.current.durationSec > 0 ? 'Fix any words we misheard' : undefined}
-            value={answer}
-            onChangeText={setAnswer}
-            multiline
-            maxLength={8000}
-            editable={phase === 'review'}
-          />
-          <T kind="bold">How confident did you feel? (optional)</T>
-          <Choice options={FEELINGS} value={feeling} onChange={(v) => setFeeling(v === feeling ? '' : v)} />
-          <ErrorText>{error}</ErrorText>
-          <Button
-            title={phase === 'scoring' ? 'Scoring your answer…' : 'Get feedback'}
-            onPress={() => void submit()}
-            busy={phase === 'scoring'}
-            disabled={answer.trim().length < 5}
-          />
-          <Button
-            title="Start this answer over"
-            variant="secondary"
-            onPress={() => setPhase('ready')}
-            disabled={phase === 'scoring'}
-          />
-        </>
-      )}
+        {phase === 'idle' && (
+          <Card padding={20} gap={12}>
+            <T color="muted">
+              {typing
+                ? 'Typing mode. Write your answer as you would say it.'
+                : 'Press record and answer out loud as if in a real interview. Aim for one to two minutes.'}
+            </T>
+            <Row gap={12}>
+              {typing ? (
+                <Button title="Write My Answer" onPress={startTyping} />
+              ) : (
+                <Button title="Start Answering" onPress={() => void startRecording()} disabled={camera === 'loading'} />
+              )}
+              <Button title={typing ? 'Use voice' : 'Type instead'} variant="ghost" onPress={() => setTyping(!typing)} />
+            </Row>
+            <ErrorText>{speech.error}</ErrorText>
+          </Card>
+        )}
 
-      {phase === 'feedback' && (
-        <>
-          <AnswerFeedback question={question} />
-          <ErrorText>{error}</ErrorText>
-          {!last && <Button title="Next question" onPress={next} disabled={finishing} />}
-        </>
-      )}
+        {recording && (
+          <Panel bg="dangerSoft" gap={12}>
+            <Row gap={8}>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.poor }} />
+              <T weight="medium" color="poor">
+                {phase === 'recording' ? `Recording… ${seconds}s` : 'Finishing…'}
+              </T>
+            </Row>
+            <T style={{ minHeight: 48 }}>{speech.text || 'Listening… start speaking.'}</T>
+            <ErrorText>{speech.error}</ErrorText>
+            <Row>
+              <Button title="Stop and review" onPress={() => void stopRecording()} disabled={phase === 'stopping'} />
+            </Row>
+          </Panel>
+        )}
 
-      {answered > 0 && (phase === 'feedback' || phase === 'ready') && (
+        {(phase === 'edit' || phase === 'analyzing') && (
+          <Card padding={20} gap={12}>
+            <T weight="medium">
+              Your answer
+              {spoken.durationSec > 0 && <T color="muted"> (transcribed, fix any mistakes)</T>}
+            </T>
+            <TextInput
+              accessibilityLabel="Your answer"
+              placeholder="Type your answer here"
+              placeholderTextColor={c.placeholder}
+              value={answer}
+              onChangeText={setAnswer}
+              editable={phase === 'edit'}
+              multiline
+              maxLength={8000}
+              style={{
+                minHeight: 160,
+                borderWidth: 1,
+                borderColor: c.lineStrong,
+                borderRadius: 14,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                fontFamily: fonts.regular,
+                fontSize: 14,
+                lineHeight: 20,
+                color: c.ink,
+                textAlignVertical: 'top',
+              }}
+            />
+            <Col gap={8}>
+              <T weight="medium">
+                How confident did you feel? <T color="muted">(optional)</T>
+              </T>
+              <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {FEELINGS.map((label, i) => (
+                  <Chip
+                    key={label}
+                    role="radio"
+                    label={`${i + 1} · ${label}`}
+                    selected={feeling === i + 1}
+                    onPress={() => setFeeling(feeling === i + 1 ? null : i + 1)}
+                    disabled={phase === 'analyzing'}
+                  />
+                ))}
+              </View>
+            </Col>
+            <ErrorText>{error}</ErrorText>
+            <Row gap={12}>
+              <Button
+                title={phase === 'analyzing' ? 'Analyzing your answer…' : 'Submit answer'}
+                onPress={() => void submit()}
+                disabled={phase === 'analyzing' || answer.trim().length < 5}
+              />
+              {phase === 'edit' && <Button title="Redo" variant="ghost" onPress={() => setPhase('idle')} />}
+            </Row>
+          </Card>
+        )}
+
+        {phase === 'feedback' && (
+          <Card padding={20} gap={16}>
+            <Feedback question={question} />
+            <ErrorText>{error}</ErrorText>
+            <Row>
+              {allAnswered ? (
+                <Button
+                  title={finishing ? 'Building your report…' : 'Finish and see my report'}
+                  onPress={() => void finish()}
+                  disabled={finishing}
+                />
+              ) : (
+                <Button title="Next Question" onPress={next} disabled={finishing} />
+              )}
+            </Row>
+          </Card>
+        )}
+      </Col>
+
+      <Col gap={12}>
+        <View
+          style={{
+            aspectRatio: 4 / 3,
+            borderRadius: 22,
+            borderWidth: 1,
+            borderColor: c.line,
+            overflow: 'hidden',
+            backgroundColor: '#1c2733',
+            justifyContent: 'center',
+          }}>
+          {camera === 'loading' || camera === 'on' ? (
+            <InterviewCamera ref={cameraView} onReady={() => setCamera('on')} onFailed={() => setCamera('failed')} />
+          ) : (
+            <T kind="xs" style={{ textAlign: 'center', color: '#a6b1bd' }}>
+              Camera off
+            </T>
+          )}
+        </View>
         <Button
-          title={finishing ? 'Writing your report…' : last ? 'See my report' : 'End early and see my report'}
-          variant={last && phase === 'feedback' ? 'primary' : 'secondary'}
-          onPress={() => void finish()}
-          busy={finishing}
+          title={camera === 'loading' ? 'Starting camera…' : camera === 'on' ? 'Turn camera off' : 'Turn camera on'}
+          variant="secondary"
+          onPress={() => setCamera(camera === 'on' ? 'off' : 'loading')}
+          disabled={camera === 'loading' || recording}
         />
+        <T kind="xs" color="muted">
+          Optional. Video is analyzed on your iPhone to estimate eye contact and head steadiness; it is never uploaded or
+          saved.
+        </T>
+        {camera === 'failed' && (
+          <T kind="xs" color="warning">
+            Couldn’t start the camera or face analysis. You can continue without it, or allow the camera in Settings;
+            scores will use your answers only.
+          </T>
+        )}
+        {answered > 0 && !allAnswered && (phase === 'idle' || phase === 'feedback') && (
+          <Button
+            title={finishing ? 'Building report…' : 'End early and see report'}
+            variant="ghost"
+            onPress={() => void finish()}
+            disabled={finishing}
+          />
+        )}
+        {phase === 'idle' && <ErrorText>{error}</ErrorText>}
+      </Col>
+    </>
+  );
+}
+
+function Feedback({ question }: { question: InterviewQuestion }) {
+  const { analysis, selfConfidence } = question;
+  if (!analysis) return null;
+  const perceived = perceivedConfidence(question);
+  const scores = [
+    ['Content', analysis.contentScore],
+    ['Delivery', analysis.deliveryScore],
+    ['Camera', analysis.cameraScore],
+  ] as const;
+  const lists = [
+    ['What Worked', analysis.strengths],
+    ['To Improve', analysis.improvements],
+  ] as const;
+  return (
+    <>
+      <Row gap={16}>
+        {scores.map(
+          ([label, score]) =>
+            score !== null && (
+              <View key={label}>
+                <Eyebrow>{label}</Eyebrow>
+                <T kind="title">{score}</T>
+              </View>
+            ),
+        )}
+      </Row>
+      {perceived !== null && (
+        <T>
+          <T weight="medium">Confidence: </T>
+          {typeof selfConfidence === 'number' && `you felt ${selfConfidence}/5, `}
+          you came across at {perceived}/100.
+        </T>
       )}
-      {phase === 'ready' && <ErrorText>{error}</ErrorText>}
+      <T kind="xs" color="muted">
+        {answerFacts(question)}
+      </T>
+      {lists.map(
+        ([title, items]) =>
+          items.length > 0 && (
+            <Col key={title} gap={4}>
+              <T weight="medium">{title}</T>
+              <Bullets items={items} />
+            </Col>
+          ),
+      )}
+      {analysis.betterAnswerTip !== '' && <Tip>{analysis.betterAnswerTip}</Tip>}
+      {question.lookFor !== '' && (
+        <T color="muted">
+          <T weight="medium" color="muted">
+            A strong answer covers:{' '}
+          </T>
+          {question.lookFor}
+        </T>
+      )}
     </>
   );
 }

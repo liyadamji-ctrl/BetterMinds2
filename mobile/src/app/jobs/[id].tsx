@@ -1,115 +1,130 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Badge, Button, Card, Choice, ErrorText, Field, Pending, Screen, T } from '@/components/ui';
-import { api, messageOf } from '@/lib/api';
+import { Page } from '@/components/Shell';
+import { Button, Card, Col, ErrorText, Field, Link, Panel, Pending, Row, SelectField, T } from '@/components/ui';
+import { api } from '@/lib/api';
 import { APPLICATION_LABELS, EMPLOYMENT_LABELS, LOCATION_LABELS, type Job, type ResumeSummary } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
+import { useTask } from '@/lib/useTask';
 
-export default function JobScreen() {
+export default function JobPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, reload } = useApi<{ job: Job; applicationStatus: string | null }>(`/api/jobs/${id}`);
 
   if (!data) {
     return (
-      <Screen>
+      <Page>
         <Pending error={error} onRetry={() => void reload()} />
-      </Screen>
+      </Page>
     );
   }
   const { job, applicationStatus } = data;
-  const target = { jobId: job.id, jobTitle: job.title, companyName: job.companyName };
   const facts = [
+    EMPLOYMENT_LABELS[job.employmentType],
     LOCATION_LABELS[job.locationType],
     job.location,
-    job.hoursPerWeek && `${job.hoursPerWeek} hours a week`,
-    job.weeksPerYear && `${job.weeksPerYear} weeks a year`,
+    job.hoursPerWeek && `${job.hoursPerWeek} hrs/week`,
+    job.weeksPerYear && `${job.weeksPerYear} weeks/year`,
     job.pay,
   ];
+  const params = { jobId: job.id };
   return (
-    <Screen onRefresh={reload}>
-      <T kind="title">{job.title}</T>
-      <T kind="bold">{job.companyName}</T>
-      <Badge tone="brand">{EMPLOYMENT_LABELS[job.employmentType] ?? job.employmentType}</Badge>
-      <T kind="small">{facts.filter(Boolean).join(' · ')}</T>
-      <Card>
-        <T kind="heading">About this job</T>
-        <T>{job.description}</T>
-      </Card>
-      {job.requirements && (
-        <Card>
-          <T kind="heading">Requirements</T>
-          <T>{job.requirements}</T>
-        </Card>
-      )}
+    <Page onRefresh={reload}>
+      <Col gap={4}>
+        <T kind="title">{job.title}</T>
+        <T kind="base" color="muted">
+          {job.companyName}
+        </T>
+        <T kind="xs" color="muted" style={{ textTransform: 'uppercase', letterSpacing: 0.3 }}>
+          {facts.filter(Boolean).join(' · ')}
+        </T>
+      </Col>
+      <Section title="About This Job" text={job.description} />
+      {job.requirements && <Section title="Requirements" text={job.requirements} />}
       {applicationStatus ? (
-        <Card>
-          <T kind="bold">You&apos;ve applied</T>
-          <T>Status: {APPLICATION_LABELS[applicationStatus] ?? applicationStatus}</T>
-        </Card>
+        <Panel bg="successSoft" padding={16}>
+          <T color="success">
+            You’ve applied to this job. Status: {APPLICATION_LABELS[applicationStatus] ?? applicationStatus}
+          </T>
+        </Panel>
       ) : job.status === 'OPEN' ? (
-        <Apply job={job} onApplied={reload} />
+        <Apply jobId={job.id} onApplied={reload} />
       ) : (
-        <T>This job is closed.</T>
+        <T color="muted">This posting is closed and no longer accepting applications.</T>
       )}
-      <Button
-        title="Write a cover letter"
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/cover-letters/new', params: target })}
-      />
-      <Button
-        title="Practice the interview"
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/interview/new', params: target })}
-      />
-    </Screen>
+      <Link onPress={() => router.push({ pathname: '/cover-letters/new', params })}>Write a cover letter for this job</Link>
+      <Link onPress={() => router.push({ pathname: '/interview/new', params })}>Practice an interview for this job</Link>
+    </Page>
   );
 }
 
-function Apply({ job, onApplied }: { job: Job; onApplied: () => Promise<void> }) {
+function Section({ title, text }: { title: string; text: string }) {
+  return (
+    <Card gap={8}>
+      <T kind="base" weight="semibold" header>
+        {title}
+      </T>
+      <T>{text}</T>
+    </Card>
+  );
+}
+
+function Apply({ jobId, onApplied }: { jobId: string; onApplied: () => Promise<void> }) {
   const resumes = useApi<{ resumes: ResumeSummary[] }>('/api/resumes');
-  const [resumeId, setResumeId] = useState('');
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState('');
   const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, run } = useTask<'apply'>();
 
   if (!resumes.data) return <Pending error={resumes.error} onRetry={() => void resumes.reload()} />;
-  const options = resumes.data.resumes.map((r) => ({ value: r.id, label: r.title }));
-  if (options.length === 0) {
+  const saved = resumes.data.resumes;
+  if (saved.length === 0) {
     return (
-      <Card>
-        <T kind="bold">You need a resume to apply</T>
-        <Button title="Build a resume" onPress={() => router.push('/resume/new')} />
+      <Card padding={16}>
+        <T>
+          You need a resume before applying. <Link onPress={() => router.push('/resume-builder')}>Build one now</Link>.
+        </T>
       </Card>
     );
   }
+  if (!open) return <Button title="Apply" onPress={() => setOpen(true)} />;
 
-  const chosen = resumeId || options[0].value;
-  async function apply() {
-    setBusy(true);
-    setError(null);
-    try {
-      await api(`/api/jobs/${job.id}/apply`, {
+  const resumeId = picked || saved[0].id;
+  const submit = () =>
+    run('apply', async () => {
+      await api(`/api/jobs/${jobId}/apply`, {
         method: 'POST',
-        body: { resumeId: chosen, note: note.trim() || undefined },
+        body: { resumeId, note: note.trim() || undefined },
       });
       await onApplied();
-    } catch (e) {
-      setError(messageOf(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+    });
 
   return (
-    <Card>
-      <T kind="heading">Apply</T>
-      <T kind="bold">Resume to send</T>
-      <Choice options={options} value={chosen} onChange={setResumeId} />
-      <Field label="Note (optional)" value={note} onChangeText={setNote} multiline maxLength={2000} />
-      <T kind="small">{job.companyName} will see your name, email, resume and note.</T>
+    <Card gap={16}>
+      <SelectField
+        label="Resume to Send"
+        value={resumeId}
+        onChange={setPicked}
+        options={saved.map((r) => ({ value: r.id, label: r.title }))}
+      />
+      <Field
+        label="Note (optional)"
+        placeholder="Anything you'd like to add…"
+        value={note}
+        onChangeText={setNote}
+        multiline
+        maxLength={2000}
+      />
       <ErrorText>{error}</ErrorText>
-      <Button title="Send application" onPress={() => void apply()} busy={busy} />
+      <Row gap={8}>
+        <Button
+          title={busy ? 'Submitting…' : 'Submit application'}
+          onPress={() => void submit()}
+          disabled={busy !== null}
+        />
+        <Button title="Cancel" variant="ghost" onPress={() => setOpen(false)} disabled={busy !== null} />
+      </Row>
     </Card>
   );
 }
