@@ -1,4 +1,5 @@
 import { type InputHTMLAttributes, type TextareaHTMLAttributes, type SelectHTMLAttributes } from "react";
+import { RECORD_TEXT } from "@/features/session-recording/lib/privacy";
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string };
 
@@ -6,7 +7,7 @@ export function TextField({ label, error, id, className = "", ...props }: InputP
   const fieldId = id ?? props.name;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={fieldId} className="text-sm font-medium text-slate-700">
+      <label {...RECORD_TEXT} htmlFor={fieldId} className="text-sm font-medium text-slate-700">
         {label}
       </label>
       <input
@@ -25,7 +26,7 @@ export function TextAreaField({ label, error, id, className = "", ...props }: Te
   const fieldId = id ?? props.name;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={fieldId} className="text-sm font-medium text-slate-700">
+      <label {...RECORD_TEXT} htmlFor={fieldId} className="text-sm font-medium text-slate-700">
         {label}
       </label>
       <textarea
@@ -50,7 +51,7 @@ export function SelectField({ label, options, error, id, className = "", ...prop
   const fieldId = id ?? props.name;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={fieldId} className="text-sm font-medium text-slate-700">
+      <label {...RECORD_TEXT} htmlFor={fieldId} className="text-sm font-medium text-slate-700">
         {label}
       </label>
       <select
