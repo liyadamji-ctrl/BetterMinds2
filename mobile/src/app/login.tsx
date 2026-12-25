@@ -44,8 +44,9 @@ export default function Login() {
           autoCorrect={false}
           keyboardType="email-address"
           textContentType="username"
+          autoComplete="email"
         />
-        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry textContentType="password" />
+        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry textContentType="password" autoComplete="current-password" />
         <View style={{ alignItems: 'flex-end', marginTop: -8 }}>
           <Link weight="semibold" onPress={() => router.push('/forgot-password')}>
             Forgot password?

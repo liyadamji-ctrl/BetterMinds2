@@ -9,7 +9,7 @@ import Sun from 'lucide-react-native/icons/sun';
 import User from 'lucide-react-native/icons/user';
 import X from 'lucide-react-native/icons/x';
 import { createContext, use, useId, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Keyboard, Modal, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
@@ -279,6 +279,19 @@ function SideMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 /* ---------- Pages ---------- */
+/** iPhones make room for the keyboard inside each scroll view. Android needs the page to shrink. */
+function KeyboardRoom({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return (
+    <KeyboardAvoidingView
+      behavior="padding"
+      enabled={Platform.OS === 'android'}
+      style={{ flex: 1, backgroundColor: c.page }}>
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
+
 /** Scrolls so that a point on the screen isn't hidden by the header or keyboard. */
 const RevealContext = createContext<(screenY: number) => void>(() => {});
 export const useReveal = () => use(RevealContext);
@@ -301,7 +314,7 @@ export function Page({ children, gap = 24, onRefresh }: { children: ReactNode; g
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
+    <KeyboardRoom>
       {isEmployer ? (
         <EmployerHeader onMenu={() => setMenuOpen(true)} />
       ) : (
@@ -325,7 +338,7 @@ export function Page({ children, gap = 24, onRefresh }: { children: ReactNode; g
         <RevealContext value={reveal}>{children}</RevealContext>
       </ScrollView>
       <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
-    </View>
+    </KeyboardRoom>
   );
 }
 
@@ -334,7 +347,7 @@ export function AuthPage({ children }: { children: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
+    <KeyboardRoom>
       <Header line={false} onLogo={() => router.dismissTo('/')}>
         <ThemeToggle />
       </Header>
@@ -344,7 +357,7 @@ export function AuthPage({ children }: { children: ReactNode }) {
         keyboardShouldPersistTaps="handled">
         <View style={{ borderRadius: 28, backgroundColor: c.card, padding: 24, gap: 24, boxShadow: shadows.card }}>{children}</View>
       </ScrollView>
-    </View>
+    </KeyboardRoom>
   );
 }
 

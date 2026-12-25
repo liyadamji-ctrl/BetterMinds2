@@ -9,7 +9,7 @@ import { useTask } from '@/lib/useTask';
 
 const AI_LABEL = 'Share my text with our AI provider';
 
-/** App only: Apple requires that people can delete their account here. */
+/** App only: Apple and Google require that people can delete their account here. */
 export default function Account() {
   const session = useSession();
   const { busy, error, run } = useTask<'ai' | 'delete'>();

@@ -54,6 +54,7 @@ export default function ForgotPassword() {
             autoCorrect={false}
             keyboardType="email-address"
             textContentType="username"
+            autoComplete="email"
           />
           <ErrorText>{error}</ErrorText>
           <Button title={busy ? 'Sending…' : 'Send reset link'} onPress={send} disabled={busy !== null} />

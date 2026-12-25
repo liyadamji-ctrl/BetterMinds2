@@ -1,10 +1,13 @@
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import Check from 'lucide-react-native/icons/check';
-import { Children, type ReactNode } from 'react';
+import { Children, useState, type ReactNode } from 'react';
 import {
   ActionSheetIOS,
   ActivityIndicator,
+  Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -17,7 +20,7 @@ import {
 import { fonts, shadows, useColors, type Colors } from '@/lib/theme';
 
 /*
- * The website's building blocks, rebuilt for iPhone. Sizes, colors and corners
+ * The website's building blocks, rebuilt for phones. Sizes, colors and corners
  * match components/ui and components/meadow on the website at phone width.
  */
 
@@ -55,6 +58,7 @@ export function T({ kind = 'sm', color, weight, header, style, ...props }: TProp
       {...props}
       style={[
         kinds[kind],
+        styles.text,
         { color: c[color ?? (serif ? 'brand' : 'ink')] },
         weight && { fontFamily: fonts[weight] },
         style,
@@ -304,12 +308,14 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
 
 type Option = { value: string; label: string };
 
-/** A drop-down. Opens the iPhone's own menu of choices. */
+/** A drop-down. Opens the iPhone's own menu of choices, or a matching list on Android. */
 export function SelectField({ label, value, options, onChange }: { label: string; value: string; options: readonly Option[]; onChange: (value: string) => void }) {
   const c = useColors();
+  const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value)?.label ?? '';
 
   function choose() {
+    if (Platform.OS !== 'ios') return setOpen(true);
     ActionSheetIOS.showActionSheetWithOptions(
       { title: label, options: [...options.map((o) => o.label), 'Cancel'], cancelButtonIndex: options.length },
       (i) => {
@@ -332,6 +338,47 @@ export function SelectField({ label, value, options, onChange }: { label: string
         </T>
         <ChevronDown size={16} color={c.ink} />
       </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
+          <Pressable
+            accessible={false}
+            onPress={() => setOpen(false)}
+            style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(28, 39, 51, 0.4)' }}
+          />
+          <Card padding={0} style={{ maxHeight: '80%', overflow: 'hidden' }}>
+            <ScrollView contentContainerStyle={{ paddingVertical: 12 }}>
+              <T weight="semibold" color="muted" header style={{ paddingHorizontal: 20, paddingVertical: 8 }}>
+                {label}
+              </T>
+              {options.map((option) => (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityLabel={option.label}
+                  accessibilityState={{ checked: option.value === value }}
+                  onPress={() => {
+                    setOpen(false);
+                    onChange(option.value);
+                  }}
+                  style={({ pressed }) => ({
+                    minHeight: 48,
+                    paddingHorizontal: 20,
+                    paddingVertical: 12,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    backgroundColor: option.value === value ? c.soft : pressed ? c.sunken : 'transparent',
+                  })}>
+                  <T kind="base" style={{ flex: 1 }}>
+                    {option.label}
+                  </T>
+                  {option.value === value && <Check size={18} color={c.brand} />}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Card>
+        </View>
+      </Modal>
     </Col>
   );
 }
@@ -424,6 +471,8 @@ export function Pending({ error, onRetry }: { error: string | null; onRetry: () 
 }
 
 const styles = StyleSheet.create({
+  // Android adds space above and below text that the website doesn't have.
+  text: { includeFontPadding: false },
   card: { borderRadius: 22, boxShadow: shadows.card },
   button: {
     flexShrink: 1,

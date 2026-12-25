@@ -14,7 +14,7 @@ export type Session = {
 /** Reads the Supabase session and joins it to the matching Profile row. */
 export async function getSession(): Promise<Session | null> {
   const supabase = await createClient();
-  // The iPhone app has no cookies; it sends its Supabase access token instead.
+  // The phone app has no cookies; it sends its Supabase access token instead.
   // Either way Supabase checks it, so a made-up token gets no session.
   const token = (await headers()).get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   const {

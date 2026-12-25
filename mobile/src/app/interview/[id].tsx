@@ -329,7 +329,7 @@ function Room({ id, jobTitle, questions, onAnswered, onReport }: RoomProps) {
           disabled={camera === 'loading' || recording}
         />
         <T kind="xs" color="muted">
-          Optional. Video is analyzed on your iPhone to estimate eye contact and head steadiness; it is never uploaded or
+          Optional. Video is analyzed on your phone to estimate eye contact and head steadiness; it is never uploaded or
           saved.
         </T>
         {camera === 'failed' && (

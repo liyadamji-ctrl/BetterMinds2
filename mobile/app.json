@@ -8,7 +8,8 @@
     "scheme": "prepped",
     "userInterfaceStyle": "automatic",
     "platforms": [
-      "ios"
+      "ios",
+      "android"
     ],
     "ios": {
       "bundleIdentifier": "live.prepped.app",
@@ -19,6 +20,24 @@
       "infoPlist": {
         "NSCameraUsageDescription": "If you turn the camera on, Prepped estimates your eye contact and how steady you are while you practice. Video never leaves your iPhone."
       }
+    },
+    "android": {
+      "package": "live.prepped.app",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon.png",
+        "monochromeImage": "./assets/android-icon.png",
+        "backgroundColor": "#2f4156"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "plugins": [
       "expo-router",

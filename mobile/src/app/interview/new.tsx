@@ -124,7 +124,7 @@ export default function NewInterview() {
           color="muted"
           items={[
             'You’ll answer out loud or type. Allow the microphone when asked.',
-            'The camera is optional and analyzed on your iPhone only; no audio or video is saved.',
+            'The camera is optional and analyzed on your phone only; no audio or video is saved.',
           ]}
         />
         <ErrorText>{error}</ErrorText>

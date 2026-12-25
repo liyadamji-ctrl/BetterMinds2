@@ -141,6 +141,7 @@ export function DocumentEditor({ html, onEdit, ref }: Props) {
         source={{ html: documentPage(html, true) }}
         injectedJavaScript={PAGE_SCRIPT}
         scrollEnabled={false}
+        textZoom={100}
         onMessage={(e) => receive(JSON.parse(e.nativeEvent.data) as PageMessage)}
         // Links in a document shouldn't replace it with a web page.
         onShouldStartLoadWithRequest={(request) => request.url.startsWith('about:')}
@@ -153,7 +154,7 @@ export function DocumentEditor({ html, onEdit, ref }: Props) {
 /** A small picture of a resume, drawn at `pageWidth` and shrunk by `scale`. Not interactive. */
 export function DocumentPreview({ html, pageWidth, scale, padding }: { html: string; pageWidth: number; scale: number; padding: number }) {
   return (
-    <View pointerEvents="none" accessible={false} accessibilityElementsHidden style={{ flex: 1 }}>
+    <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1 }}>
       <WebView
         style={{ flex: 1, backgroundColor: '#ffffff' }}
         originWhitelist={['about:*']}
@@ -163,6 +164,7 @@ export function DocumentPreview({ html, pageWidth, scale, padding }: { html: str
 </head><body><div id="r">${html}</div></body></html>`,
         }}
         scrollEnabled={false}
+        textZoom={100}
         onShouldStartLoadWithRequest={(request) => request.url.startsWith('about:')}
       />
     </View>

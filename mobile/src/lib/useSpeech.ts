@@ -1,9 +1,13 @@
 import { ExpoSpeechRecognitionModule as Recognizer, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 
 const RESTART_DELAY_MS = 250;
 const MAX_QUICK_FAILURES = 4;
 const STOP_WAIT_MS = 2500;
+
+/** Android can say yes before its speech model is downloaded, so only ask iPhones. */
+const worksOnPhone = () => Platform.OS === 'ios' && Recognizer.supportsOnDeviceRecognition();
 
 const join = (a: string, b: string) => [a.trim(), b.trim()].filter(Boolean).join(' ');
 
@@ -11,7 +15,8 @@ const join = (a: string, b: string) => [a.trim(), b.trim()].filter(Boolean).join
  * Turns speech into text while someone answers out loud. No audio is kept.
  *
  * On iPhones that support it, recognition runs on the phone itself; otherwise
- * iOS sends the audio to Apple. Recognition can end on its own after a pause,
+ * iOS sends the audio to Apple. Android uses the phone's speech service, usually
+ * Google's. Recognition can end on its own after a pause,
  * so this restarts it until stop() is called, keeping the words so far.
  */
 export function useSpeech() {
@@ -32,7 +37,6 @@ export function useSpeech() {
   }
 
   function begin() {
-    const onPhone = Recognizer.supportsOnDeviceRecognition();
     Recognizer.start({
       lang: 'en-US',
       continuous: true,
@@ -40,7 +44,7 @@ export function useSpeech() {
       maxAlternatives: 1,
       addsPunctuation: true,
       iosTaskHint: 'dictation',
-      requiresOnDeviceRecognition: onPhone,
+      requiresOnDeviceRecognition: worksOnPhone(),
     });
   }
 
@@ -88,7 +92,7 @@ export function useSpeech() {
     live.current = '';
     failures.current = 0;
     publish();
-    const { granted } = Recognizer.supportsOnDeviceRecognition()
+    const { granted } = worksOnPhone()
       ? await Recognizer.requestMicrophonePermissionsAsync()
       : await Recognizer.requestPermissionsAsync();
     if (!granted) {

@@ -40,7 +40,11 @@ export function LoginForm() {
       }
       const data = await res.json();
 
-      const destination = data.needsOnboarding
+      // Someone deleting their account goes straight back to do that.
+      const next = new URLSearchParams(window.location.search).get("next");
+      const destination = next === "/delete-account"
+        ? next
+        : data.needsOnboarding
         ? "/onboarding"
         : data.role === "ADMIN"
           ? "/admin"

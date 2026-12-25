@@ -88,8 +88,9 @@ export default function SignUp() {
           autoCorrect={false}
           keyboardType="email-address"
           textContentType="username"
+          autoComplete="email"
         />
-        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" />
+        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" autoComplete="new-password" />
         <Checkbox label={AGE_LABEL} value={oldEnough} onChange={setOldEnough} />
         <ErrorText>{error}</ErrorText>
         <Button title={busy ? 'Creating account…' : 'Create account'} onPress={submit} disabled={busy !== null} />
