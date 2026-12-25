@@ -65,6 +65,12 @@ function Screens() {
         <Stack.Screen name="resume/new" options={{ title: 'New resume' }} />
         <Stack.Screen name="resume/build/[format]" options={{ title: '' }} />
         <Stack.Screen name="resume/[id]" options={{ title: '' }} />
+        <Stack.Screen name="resume/from-cv" options={{ title: 'Start from my CV' }} />
+        <Stack.Screen name="cover-letters/index" options={{ title: 'Cover letters' }} />
+        <Stack.Screen name="cover-letters/new" options={{ title: 'New cover letter' }} />
+        <Stack.Screen name="cover-letters/[id]" options={{ title: '' }} />
+        <Stack.Screen name="interview/new" options={{ title: 'New interview' }} />
+        <Stack.Screen name="interview/[id]" options={{ title: '' }} />
         <Stack.Screen name="analysis/[id]" options={{ title: 'Your results' }} />
         <Stack.Screen name="jobs/[id]" options={{ title: '' }} />
         <Stack.Screen name="applications" options={{ title: 'My applications' }} />

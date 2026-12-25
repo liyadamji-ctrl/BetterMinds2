@@ -3,9 +3,10 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
-// The resume formats (questions and layouts) are shared with the website, so a
-// resume looks the same in both. They are plain TypeScript with no packages.
-const formats = path.resolve(__dirname, '../src/features/resume-builder/formats');
-config.watchFolders = [formats];
+// Shared with the website: the resume formats (questions and layouts) and the
+// interview types and scoring. They are plain TypeScript with no packages.
+config.watchFolders = ['resume-builder/formats', 'interview'].map((dir) =>
+  path.resolve(__dirname, '../src/features', dir),
+);
 
 module.exports = config;

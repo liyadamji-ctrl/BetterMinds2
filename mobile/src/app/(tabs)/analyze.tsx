@@ -1,5 +1,3 @@
-import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
@@ -7,25 +5,18 @@ import { AiPermission } from '@/components/AiPermission';
 import { ScoreBadge } from '@/components/AnalysisResult';
 import { Button, Card, Choice, ErrorText, Field, Pending, Screen, T } from '@/components/ui';
 import { api, messageOf } from '@/lib/api';
+import { pickDocument, type PickedDocument } from '@/lib/pickDocument';
 import { useSession } from '@/lib/session';
 import { htmlToText } from '@/lib/text';
 import { formatDate, type AnalysisSummary, type Resume, type ResumeSummary } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
-
-const FILE_TYPES = [
-  'application/pdf',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'text/plain',
-];
-
-type Picked = { name: string; text: string };
 
 export default function Analyze() {
   const { aiAllowed } = useSession();
   const resumes = useApi<{ resumes: ResumeSummary[] }>('/api/resumes');
   const history = useApi<{ analyses: AnalysisSummary[] }>('/api/resume-analyses');
   const [resumeId, setResumeId] = useState('');
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPicked] = useState<PickedDocument | null>(null);
   const [jobTitle, setJobTitle] = useState('');
   const [jobDescription, setJobDescription] = useState('');
   const [busy, setBusy] = useState<'file' | 'analyze' | null>(null);
@@ -33,15 +24,10 @@ export default function Analyze() {
 
   async function pickFile() {
     setError(null);
-    const choice = await DocumentPicker.getDocumentAsync({ type: FILE_TYPES });
-    if (choice.canceled) return;
-    setBusy('file');
     try {
-      const { uri, name } = choice.assets[0];
-      const form = new FormData();
-      form.append('file', new File(uri), name);
-      const { text } = await api<{ text: string }>('/api/extract-text', { method: 'POST', form });
-      setPicked({ name, text });
+      const file = await pickDocument(() => setBusy('file'));
+      if (!file) return;
+      setPicked(file);
       setResumeId('');
     } catch (e) {
       setError(messageOf(e));
@@ -50,7 +36,7 @@ export default function Analyze() {
     }
   }
 
-  async function chosenResume(): Promise<Picked> {
+  async function chosenResume(): Promise<PickedDocument> {
     if (picked) return picked;
     const { resume } = await api<{ resume: Resume }>(`/api/resumes/${resumeId}`);
     return { name: resume.title, text: htmlToText(resume.htmlContent) };

@@ -14,6 +14,7 @@ export default function Home() {
     <Screen onRefresh={reload}>
       <T kind="title">{firstName ? `Hi, ${firstName}` : 'Your resumes'}</T>
       <Button title="Build a new resume" onPress={() => router.push('/resume/new')} />
+      <Button title="Cover letters" variant="secondary" onPress={() => router.push('/cover-letters')} />
       {!data ? (
         <Pending error={error} onRetry={() => void reload()} />
       ) : data.resumes.length === 0 ? (

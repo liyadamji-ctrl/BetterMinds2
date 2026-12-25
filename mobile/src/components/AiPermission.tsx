@@ -23,12 +23,13 @@ export function AiPermission() {
 
   return (
     <Card>
-      <T kind="heading">Can we share your resume with our AI provider?</T>
+      <T kind="heading">Can we share your text with our AI provider?</T>
       <T>
-        To analyze your resume, Prepped sends its full text, including your name and contact details if they&apos;re in
-        it, to a company called Groq. We also send the job title and description you enter.
+        Prepped&apos;s AI features run on a company called Groq. When you use one, we send Groq what it needs: your
+        resume or CV, including your name and contact details if they&apos;re in it, your cover letters, the jobs you
+        enter, and your interview answers as text.
       </T>
-      <T>Groq&apos;s AI writes the feedback you see. Nothing is sent until you allow it.</T>
+      <T>Groq&apos;s AI writes the feedback and drafts you see. Nothing is sent until you allow it.</T>
       <T kind="small">You can change your mind any time in Account.</T>
       <ErrorText>{error}</ErrorText>
       <Button title="Allow" onPress={() => void allow()} busy={busy} />

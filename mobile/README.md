@@ -32,7 +32,10 @@ To use another server, set `EXPO_PUBLIC_API_URL` (for example
 - `src/components/ui.tsx` has the shared buttons, cards and fields.
 - `src/lib/theme.ts` has the colors, matching `globals.css` on the website.
 - Resume questions and layouts come from the website's
-  `src/features/resume-builder/formats`, so both always match.
+  `src/features/resume-builder/formats`, so both always match. Interview types
+  and scoring come from `src/features/interview` the same way.
+- The interview camera is the website's `/camera-check` page in a web view, so
+  both score eye contact the same way. It can't be tested in the simulator.
 
 ## Rules to keep
 
@@ -42,5 +45,5 @@ To use another server, set `EXPO_PUBLIC_API_URL` (for example
 
 ## Not built yet
 
-Interview practice, cover letters, CV to resume, AI rewrite, internships,
-programs, email templates, the employer side, and Google and Apple sign-in.
+Internships, programs, email templates, the employer side, and Google and Apple
+sign-in.

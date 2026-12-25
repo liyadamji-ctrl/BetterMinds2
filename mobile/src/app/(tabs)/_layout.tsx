@@ -28,6 +28,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Analyze</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="sparkles" />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="practice">
+        <NativeTabs.Trigger.Label>Practice</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'mic', selected: 'mic.fill' }} />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="jobs">
         <NativeTabs.Trigger.Label>Jobs</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'briefcase', selected: 'briefcase.fill' }} />

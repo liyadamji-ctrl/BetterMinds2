@@ -8,6 +8,9 @@
       ],
       "@formats": [
         "../src/features/resume-builder/formats/index.ts"
+      ],
+      "@interview/*": [
+        "../src/features/interview/*"
       ]
     }
   },

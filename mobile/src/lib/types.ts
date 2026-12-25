@@ -57,3 +57,6 @@ export const APPLICATION_LABELS: Record<string, string> = {
 
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+export type CoverLetterSummary = { id: string; companyName: string; jobTitle: string; createdAt: string };
+export type CoverLetter = CoverLetterSummary & { htmlContent: string };

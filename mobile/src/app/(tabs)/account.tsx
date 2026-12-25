@@ -71,7 +71,7 @@ export default function Account() {
           />
         </View>
         <T kind="small">
-          Resume analysis sends your resume to Groq. If you turn this off, the app stops sending anything new.
+          Resume analysis, cover letters, interview practice and AI editing send your text to Groq. If you turn this off, the app stops sending anything new.
         </T>
       </Card>
       <ErrorText>{error}</ErrorText>

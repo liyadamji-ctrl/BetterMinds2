@@ -67,6 +67,22 @@ export function Card({ children, onPress, label }: { children: ReactNode; onPres
   );
 }
 
+/** A titled list. Shows nothing when there are no items. */
+export function BulletCard({ title, items }: { title: string; items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <Card>
+      <T kind="heading">{title}</T>
+      {items.map((item, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
+          <T accessible={false}>•</T>
+          <T style={{ flex: 1 }}>{item}</T>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
 /* ---------- Controls ---------- */
 type ButtonProps = {
   title: string;

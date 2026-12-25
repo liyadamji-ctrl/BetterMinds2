@@ -3,17 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-
-export type InterviewRow = {
-  id: string;
-  jobTitle: string;
-  companyName: string | null;
-  status: string;
-  overallScore: number | null;
-  answered: number;
-  total: number;
-  createdAt: string;
-};
+import type { InterviewRow } from "../types";
 
 export function InterviewHistory({ initialRows }: { initialRows: InterviewRow[] }) {
   const [rows, setRows] = useState(initialRows);

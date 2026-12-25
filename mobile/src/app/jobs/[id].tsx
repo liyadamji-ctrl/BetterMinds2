@@ -18,6 +18,7 @@ export default function JobScreen() {
     );
   }
   const { job, applicationStatus } = data;
+  const target = { jobId: job.id, jobTitle: job.title, companyName: job.companyName };
   const facts = [
     LOCATION_LABELS[job.locationType],
     job.location,
@@ -51,6 +52,16 @@ export default function JobScreen() {
       ) : (
         <T>This job is closed.</T>
       )}
+      <Button
+        title="Write a cover letter"
+        variant="secondary"
+        onPress={() => router.push({ pathname: '/cover-letters/new', params: target })}
+      />
+      <Button
+        title="Practice the interview"
+        variant="secondary"
+        onPress={() => router.push({ pathname: '/interview/new', params: target })}
+      />
     </Screen>
   );
 }

@@ -15,6 +15,9 @@
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "If you turn the camera on, Prepped estimates your eye contact and how steady you are while you practice. Video never leaves your iPhone."
       }
     },
     "plugins": [
@@ -25,6 +28,13 @@
           "backgroundColor": "#2f4156",
           "image": "./assets/icon.png",
           "imageWidth": 120
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Prepped listens while you answer practice interview questions, and turns what you say into text.",
+          "speechRecognitionPermission": "Prepped uses Apple's speech recognition to turn your practice answers into text."
         }
       ]
     ],
