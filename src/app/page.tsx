@@ -14,6 +14,7 @@ import {
   Sprout,
   Users,
 } from "lucide-react";
+import { billingEnabled } from "@/features/billing/lib/config";
 import { MeadowScope } from "@/components/meadow/MeadowScope";
 import { MwBadge, MwLink, ThemeToggle, Wordmark } from "@/components/meadow/ui";
 
@@ -70,6 +71,7 @@ export default function HomePage() {
               ["#features", "What You Get"],
               ["#how", "How It Works"],
               ["#employers", "For Employers"],
+              ...(billingEnabled() ? [["/pricing", "Pricing"]] : []),
             ].map(([href, label]) => (
               <a
                 key={href}
@@ -216,8 +218,10 @@ export default function HomePage() {
                 <div className="mt-4 lg:mt-0">
                   <h3 className="font-serif-mw text-[28px] leading-[34px]">Interview Practice</h3>
                   <p className="mt-2 max-w-[52ch] text-[15px] leading-[22px]">
-                    Run a mock interview for the job you want and get scored feedback. Do it as many times as you
-                    like before the real one.
+                    Run a mock interview for the job you want and get scored feedback.{" "}
+                    {billingEnabled()
+                      ? "Practice as many times as you like with Prepped Pro."
+                      : "Do it as many times as you like before the real one."}
                   </p>
                 </div>
               </li>
@@ -291,6 +295,11 @@ export default function HomePage() {
           <p>&copy; {new Date().getFullYear()} Prepped</p>
           <nav aria-label="Account" className="flex gap-4">
             <FeedbackLink withIcon={false} className="hover:text-ink" />
+            {billingEnabled() && (
+              <Link href="/pricing" className="hover:text-ink">
+                Pricing
+              </Link>
+            )}
             <Link href="/login" className="hover:text-ink">
               Log In
             </Link>

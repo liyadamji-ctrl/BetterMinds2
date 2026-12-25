@@ -14,6 +14,11 @@ const envSchema = z.object({
   // resume analysis yet. src/lib/groq.ts fails loudly, at call time, if a
   // request actually needs this and it's missing.
   GROQ_API_KEY: z.string().optional(),
+  // Optional: payments stay completely off until PAYMENTS_ENABLED is "true".
+  // See src/features/billing/README.md.
+  PAYMENTS_ENABLED: z.string().optional(),
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export const env = envSchema.parse({
@@ -21,4 +26,7 @@ export const env = envSchema.parse({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   DATABASE_URL: process.env.DATABASE_URL,
   GROQ_API_KEY: process.env.GROQ_API_KEY,
+  PAYMENTS_ENABLED: process.env.PAYMENTS_ENABLED,
+  STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+  STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
 });

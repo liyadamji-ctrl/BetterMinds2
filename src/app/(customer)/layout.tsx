@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ConsentBanner } from "@/features/session-recording/components/ConsentBanner";
 import { RecorderProvider } from "@/features/session-recording/components/RecorderProvider";
+import { billingEnabled } from "@/features/billing/lib/config";
 import { CustomerShell } from "@/components/meadow/CustomerShell";
 import { FeatureViewTracker } from "@/features/analytics/components/FeatureViewTracker";
 
@@ -22,7 +23,7 @@ export default async function CustomerLayout({ children }: { children: React.Rea
   if (profile?.role === "COMPANY") redirect("/company");
 
   return (
-    <CustomerShell>
+    <CustomerShell showPlan={billingEnabled()}>
       <FeatureViewTracker />
       <AppErrorBoundary scope="customer">{children}</AppErrorBoundary>
       <AppErrorBoundary scope="session-recording">

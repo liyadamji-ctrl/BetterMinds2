@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { getSession } from "@/features/auth/lib/guard";
 import { trackEvent } from "@/features/analytics/lib/track";
+import { limitReached } from "@/features/billing/lib/plan";
 import { generateCoverLetterHtml } from "@/features/cover-letters/lib/generate";
 import type { ResumeAnswers } from "@/features/resume-builder/formats/types";
 
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    const limitMessage = await limitReached(session.userId, "coverLetters");
+    if (limitMessage) return NextResponse.json({ error: limitMessage, upgrade: true }, { status: 402 });
 
     const resume = await db.resume.findUnique({ where: { id: parsed.data.resumeId } });
     if (!resume || resume.userId !== session.userId) {
