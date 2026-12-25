@@ -47,6 +47,7 @@ model Profile {
   consent          Consent?
   sessionRecordings SessionRecording[]
   featureEvents     FeatureEvent[]
+  membership        Membership?
 
   @@map("profiles")
 }
@@ -343,4 +344,29 @@ model FeatureEvent {
   @@index([userId])
   @@index([createdAt])
   @@map("feature_events")
+}
+
+// --- Billing --------------------------------------------------------------
+
+/// Prepped Pro. No row means the free plan. Written server-side only
+/// (src/features/billing/). SQL: supabase/sql/015_memberships.sql.
+model Membership {
+  userId String  @id @db.Uuid @map("user_id")
+  user   Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  stripeCustomerId     String?   @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?   @map("stripe_subscription_id")
+  /// Stripe's status, e.g. "active", "past_due", "canceled".
+  subscriptionStatus   String?   @map("subscription_status")
+  currentPeriodEnd     DateTime? @map("current_period_end")
+  cancelsAt            DateTime? @map("cancels_at")
+  /// False for test-mode purchases; those never count once live keys are used.
+  livemode             Boolean   @default(false)
+  /// Pro given for free until this date.
+  freeProUntil         DateTime? @map("free_pro_until")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("memberships")
 }

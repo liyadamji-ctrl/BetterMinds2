@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { getSession } from "@/features/auth/lib/guard";
+import { deleteCustomer } from "@/features/billing/lib/stripe";
 
 /**
  * Permanently deletes the signed-in person's account.
@@ -18,6 +19,9 @@ export async function DELETE() {
   }
 
   try {
+    // First, and if it fails nothing is deleted: nobody should keep being
+    // charged for an account they can no longer open.
+    await deleteCustomer(session.userId);
     await db.$executeRaw`delete from auth.users where id = ${session.userId}::uuid`;
     logger.info("account", "Account deleted", { userId: session.userId });
     return NextResponse.json({ ok: true });

@@ -43,7 +43,7 @@ export default function Account() {
   function confirmDelete() {
     Alert.alert(
       'Delete your account?',
-      "This permanently deletes your resumes, results, cover letters, interviews and applications, here and on the website. It can't be undone.",
+      "This permanently deletes your resumes, results, cover letters, interviews and applications, here and on the website. If you pay for Pro, it ends right away. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete account', style: 'destructive', onPress: () => void deleteAccount() },

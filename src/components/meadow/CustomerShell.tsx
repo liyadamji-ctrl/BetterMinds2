@@ -100,7 +100,7 @@ function GroupMenu({ group, active }: { group: NavGroup; active: string | null }
   );
 }
 
-export function CustomerShell({ children }: { children: ReactNode }) {
+export function CustomerShell({ children, showPlan = false }: { children: ReactNode; showPlan?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -154,6 +154,14 @@ export function CustomerShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-1">
             <ThemeToggle />
+            {showPlan && (
+              <Link
+                href="/plan"
+                className="hidden h-10 items-center rounded-mw-md px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink lg:inline-flex"
+              >
+                My plan
+              </Link>
+            )}
             <FeedbackLink className="hidden h-10 items-center gap-2 rounded-mw-md px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink lg:inline-flex" />
             <button
               type="button"
@@ -219,6 +227,14 @@ export function CustomerShell({ children }: { children: ReactNode }) {
                 );
               })}
             </nav>
+            {showPlan && (
+              <Link
+                href="/plan"
+                className="flex h-11 items-center rounded-mw-md px-3 text-[15px] font-medium text-ink hover:bg-surface-sunken"
+              >
+                My plan
+              </Link>
+            )}
             <FeedbackLink
               iconSize={18}
               className="mt-auto flex h-11 items-center gap-2 rounded-mw-md px-3 text-[15px] font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink"

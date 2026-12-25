@@ -30,6 +30,7 @@ file in this folder **in order**, one at a time:
 11. `sql/012_interview_sessions.sql` (interview simulator)
 12. `sql/013_feature_events.sql` (admin feature-usage tracking; backfills history from the tables above)
 13. `sql/014_interview_sessions_upgrade.sql` (upgrades an older `interview_sessions` table; a no-op on a fresh database)
+14. `sql/015_memberships.sql` (Prepped Pro memberships; run before setting `PAYMENTS_ENABLED`)
 
 (`sql/006_promote_to_admin.sql` comes later, in step 6 below.)
 

@@ -1,5 +1,7 @@
 import { requireUser } from "@/features/auth/lib/guard";
 import { db } from "@/lib/db";
+import { limitReached } from "@/features/billing/lib/plan";
+import { UpgradeCard } from "@/features/billing/components/UpgradeCard";
 import { InterviewSetup } from "@/features/interview/components/InterviewSetup";
 
 export default async function NewInterviewPage({
@@ -9,6 +11,9 @@ export default async function NewInterviewPage({
 }) {
   const session = await requireUser();
   const { jobId } = await searchParams;
+
+  const limitMessage = await limitReached(session.userId, "interviews");
+  if (limitMessage) return <UpgradeCard title="Keep practicing with Pro" message={limitMessage} />;
 
   const [resumes, jobRow] = await Promise.all([
     db.resume.findMany({

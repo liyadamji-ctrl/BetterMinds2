@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { getSession } from "@/features/auth/lib/guard";
 import { trackEvent } from "@/features/analytics/lib/track";
+import { limitReached } from "@/features/billing/lib/plan";
 import { groqChat } from "@/lib/groq";
 import {
   analyzeRequestSchema,
@@ -47,6 +48,9 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+
+  const limitMessage = await limitReached(session.userId, "resumeReviews");
+  if (limitMessage) return NextResponse.json({ error: limitMessage, upgrade: true }, { status: 402 });
 
   const { fileName, jobTitle, jobDescription, resumeText } = parsed.data;
 
