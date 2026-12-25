@@ -72,8 +72,9 @@ export function ConsentBanner({ userId }: { userId: string }) {
       <div className="mx-auto flex max-w-3xl flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1 text-sm text-slate-700">
           <p>
-            We&rsquo;d like to record how you use Prepped (clicks and page views, never
-            passwords or personal data) so we can improve it. This happens inside Prepped
+            We&rsquo;d like to record how you use Prepped (clicks and page views) so we
+            can improve it. What you type, and personal content on the page like your
+            name and resume, is hidden. This happens inside Prepped
             only, so your browser won&rsquo;t ask to share your screen.
           </p>
           <p className="text-xs text-slate-500">
