@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { record, type eventWithTime } from "rrweb";
 import { sendBatch } from "../lib/sendBeaconBatch";
+import { privacyOptions, stripPersonalUrls } from "../lib/privacy";
 import { CONSENT_EVENT, consentKey } from "./ConsentBanner";
 
 const FLUSH_INTERVAL_MS = 10_000;
@@ -24,8 +25,9 @@ export function RecorderProvider({ userId }: { userId: string }) {
     function start() {
       if (stopRef.current) return;
       const stop = record({
+        ...privacyOptions,
         emit(event) {
-          bufferRef.current.push(event);
+          bufferRef.current.push(stripPersonalUrls(event));
         },
       });
       stopRef.current = stop ?? null;

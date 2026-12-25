@@ -120,6 +120,10 @@ never sees or stores a password.
 - `RecorderProvider` (mounted in both the customer and admin layouts) uses `rrweb` to
   capture DOM events client-side, batches them, and POSTs to `/api/session-recording`
   every 10s and on page unload.
+- Text inside `<main>` and everything typed in a form is hidden before it leaves the
+  browser (`features/session-recording/lib/privacy.ts`). Only shared button and field
+  labels stay readable, through the `RECORD_TEXT` marker. Recordings made before this
+  was added may still contain personal text.
 - The ingest route checks the `Consent` table itself before accepting events — it does
   **not** trust the client's word that consent was given. That check is what actually
   protects users, not the banner.
