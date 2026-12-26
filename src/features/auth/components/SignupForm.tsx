@@ -6,6 +6,7 @@ import { Building2, GraduationCap } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
+import { AgreementNote } from "@/features/policies/AgreementNote";
 import { GoogleButton } from "./GoogleButton";
 
 type AccountType = "seeker" | "employer";
@@ -143,6 +144,7 @@ export function SignupForm() {
           Signing up as {accountType === "employer" ? "an Employer" : "a Job Seeker"}
         </p>
       </div>
+      <AgreementNote />
     </div>
   );
 }

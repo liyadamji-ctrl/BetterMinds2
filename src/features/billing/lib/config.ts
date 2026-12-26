@@ -14,7 +14,7 @@ export const PRO_PRICE_LABEL = "$5.99";
 
 export const REFUND_LINE =
   "Cancel anytime and keep Pro until the month you paid for ends. Get a full refund if you ask within 7 days of your first payment.";
-export const BILLING_EMAIL = "hello.preppedai@gmail.com";
+export { CONTACT_EMAIL as BILLING_EMAIL } from "@/features/policies/details";
 
 export type LimitedFeature = "resumeReviews" | "interviews" | "coverLetters";
 

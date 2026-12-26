@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
+import { AgreementNote } from "@/features/policies/AgreementNote";
 import { GoogleButton } from "./GoogleButton";
 
 export function LoginForm() {
@@ -87,6 +88,8 @@ export function LoginForm() {
         <span className="h-px flex-1 bg-slate-200" />
       </div>
       <GoogleButton />
+      {/* Continuing with Google makes an account for someone new. */}
+      <AgreementNote />
     </div>
   );
 }

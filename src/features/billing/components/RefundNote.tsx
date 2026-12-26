@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { POLICIES_READY, POLICY_LINKS } from "@/features/policies/details";
 import { BILLING_EMAIL, REFUND_LINE } from "../lib/config";
 
 export function RefundNote() {
@@ -8,6 +10,21 @@ export function RefundNote() {
         {BILLING_EMAIL}
       </a>
       .
+      {POLICIES_READY && (
+        <>
+          {" "}
+          Read our{" "}
+          {POLICY_LINKS.map(({ href, label }, i) => (
+            <span key={href}>
+              {i > 0 && (i === POLICY_LINKS.length - 1 ? " and " : ", ")}
+              <Link href={href} className="font-semibold text-brand hover:underline">
+                {label}
+              </Link>
+            </span>
+          ))}{" "}
+          pages.
+        </>
+      )}
     </p>
   );
 }

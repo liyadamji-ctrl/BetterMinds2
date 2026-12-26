@@ -15,6 +15,7 @@ import {
   Sprout,
   Users,
 } from "lucide-react";
+import { PolicyLinks } from "@/features/policies/PolicyPage";
 import { billingEnabled } from "@/features/billing/lib/config";
 import { MeadowScope } from "@/components/meadow/MeadowScope";
 import { MwBadge, MwLink, ThemeToggle, Wordmark } from "@/components/meadow/ui";
@@ -295,8 +296,9 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <Wordmark className="!text-[20px]" />
           <p>&copy; {new Date().getFullYear()} Prepped</p>
-          <nav aria-label="Account" className="flex gap-4">
+          <nav aria-label="Account" className="flex flex-wrap gap-4">
             <FeedbackLink withIcon={false} className="hover:text-ink" />
+            <PolicyLinks />
             {billingEnabled() && (
               <Link href="/pricing" className="hover:text-ink">
                 Pricing
