@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
@@ -40,7 +41,11 @@ export function LoginForm() {
       }
       const data = await res.json();
 
-      const destination = data.needsOnboarding
+      // Someone deleting their account goes straight back to do that.
+      const next = new URLSearchParams(window.location.search).get("next");
+      const destination = next === "/delete-account"
+        ? next
+        : data.needsOnboarding
         ? "/onboarding"
         : data.role === "ADMIN"
           ? "/admin"
@@ -66,6 +71,12 @@ export function LoginForm() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <TextField label="Email" name="email" type="email" autoComplete="email" required />
         <TextField label="Password" name="password" type="password" autoComplete="current-password" required />
+        <Link
+          href="/forgot-password"
+          className="-mt-2 self-end text-sm font-semibold text-brand underline-offset-4 hover:underline"
+        >
+          Forgot password?
+        </Link>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <Button type="submit" disabled={loading}>
           {loading ? "Logging In…" : "Log In"}

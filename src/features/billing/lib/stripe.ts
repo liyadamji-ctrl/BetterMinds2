@@ -87,6 +87,23 @@ export async function getOrCreateCustomer(
   return customer.id;
 }
 
+/**
+ * Removes someone's Stripe customer, which ends any subscription right away.
+ * Stripe keeps its own record of past payments. Does nothing for people who
+ * never started a checkout, or when Stripe isn't set up.
+ */
+export async function deleteCustomer(userId: string): Promise<void> {
+  if (!process.env.STRIPE_SECRET_KEY) return;
+  const membership = await db.membership.findUnique({ where: { userId } });
+  // A customer made with test keys doesn't exist for live keys, and vice versa.
+  if (!membership?.stripeCustomerId || membership.livemode !== stripeIsLive()) return;
+  try {
+    await getStripe().customers.del(membership.stripeCustomerId);
+  } catch (error) {
+    if (!(error instanceof Stripe.errors.StripeError && error.code === "resource_missing")) throw error;
+  }
+}
+
 const toDate = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000) : null);
 
 /**

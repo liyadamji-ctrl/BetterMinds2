@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import type { Kind, SavedSearch } from "../components/DiscoverySearch";
+import type { Kind, SavedSearch } from "./options";
 
 export async function loadSavedSearches(userId: string, kind: Kind): Promise<SavedSearch[]> {
   const rows = await db.discoverySearch.findMany({

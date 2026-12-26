@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "Prepped",
+    "slug": "prepped",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "prepped",
+    "userInterfaceStyle": "automatic",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "bundleIdentifier": "live.prepped.app",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "If you turn the camera on, Prepped estimates your eye contact and how steady you are while you practice. Video never leaves your iPhone."
+      }
+    },
+    "android": {
+      "package": "live.prepped.app",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon.png",
+        "monochromeImage": "./assets/android-icon.png",
+        "backgroundColor": "#2f4156"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#2f4156",
+          "image": "./assets/icon.png",
+          "imageWidth": 120
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Prepped listens while you answer practice interview questions, and turns what you say into text.",
+          "speechRecognitionPermission": "Prepped uses Apple's speech recognition to turn your practice answers into text."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { logger } from "@/lib/logger";
 import { getSession } from "@/features/auth/lib/guard";
 import { trackEvent } from "@/features/analytics/lib/track";
 import { limitReached } from "@/features/billing/lib/plan";
+import { listInterviews } from "@/features/interview/lib/list";
 import { generateQuestions } from "@/features/interview/lib/ai";
 import type { InterviewQuestion } from "@/features/interview/types";
 import type { ResumeAnswers } from "@/features/resume-builder/formats/types";
@@ -18,6 +19,14 @@ const createSchema = z.object({
   interviewType: z.enum(["BEHAVIORAL", "TECHNICAL", "MIXED"]),
   count: z.number().int().min(3).max(10),
 });
+
+/** The signed-in person's own practice interviews, newest first. */
+export async function GET() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
+  return NextResponse.json({ sessions: await listInterviews(session.userId) });
+}
 
 export async function POST(request: Request) {
   const session = await getSession();

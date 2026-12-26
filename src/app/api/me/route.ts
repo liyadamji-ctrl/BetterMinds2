@@ -14,6 +14,8 @@ export async function GET() {
 
   return NextResponse.json({
     role: session.role,
+    name: session.name,
+    email: session.email,
     needsOnboarding: profile?.needsOnboarding ?? false,
   });
 }
