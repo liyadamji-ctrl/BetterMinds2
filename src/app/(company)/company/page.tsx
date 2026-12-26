@@ -1,27 +1,11 @@
 import { requireCompany } from "@/features/auth/lib/guard";
-import { db } from "@/lib/db";
+import { loadOverview } from "@/features/jobs/lib/companyData";
 import { EmptyState, LinkButton, PageHeader, StatCard } from "@/components/teamstead/ui";
 
 export default async function CompanyDashboardPage() {
   const session = await requireCompany();
 
-  const profile = await db.profile.findUnique({
-    where: { id: session.userId },
-    select: { name: true, profileJson: true },
-  });
-
-  const profileData = profile?.profileJson
-    ? (JSON.parse(profile.profileJson) as Record<string, string>)
-    : null;
-
-  const companyName = profileData?.companyName ?? profile?.name ?? "Your Company";
-
-  const [activeJobs, totalApplicants, shortlisted, totalJobs] = await Promise.all([
-    db.job.count({ where: { companyId: session.userId, status: "OPEN" } }),
-    db.application.count({ where: { job: { companyId: session.userId } } }),
-    db.application.count({ where: { job: { companyId: session.userId }, status: "SHORTLISTED" } }),
-    db.job.count({ where: { companyId: session.userId } }),
-  ]);
+  const { companyName, activeJobs, totalApplicants, shortlisted, totalJobs } = await loadOverview(session.userId);
 
   return (
     <div className="flex flex-col gap-8">

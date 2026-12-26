@@ -52,3 +52,17 @@ export type InterviewReport = {
   /** True when at least one answer had usable camera data. */
   cameraUsed: boolean;
 };
+
+export type InterviewRow = {
+  id: string;
+  jobTitle: string;
+  companyName: string | null;
+  status: string;
+  overallScore: number | null;
+  answered: number;
+  total: number;
+  createdAt: string;
+};
+
+/** What the /camera-check page tells the iPhone app. Video itself never leaves the page. */
+export type CameraMessage = { type: "ready" } | { type: "failed" } | { type: "metrics"; camera: CameraMetrics | null };

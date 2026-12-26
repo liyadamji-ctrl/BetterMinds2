@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { getSession } from "@/features/auth/lib/guard";
 import { trackEvent } from "@/features/analytics/lib/track";
+import { loadSavedSearches } from "@/features/discovery/lib/savedSearches";
 import { suggestKeywords } from "@/features/discovery/lib/keywords";
 
 // Past searches kept per customer per page; older ones are dropped.
@@ -22,6 +23,16 @@ const createSchema = z.object({
   skills: z.array(z.string().trim().max(40)).max(8).optional(),
   experience: z.enum(["", "internship", "entry", "associate"]).optional(),
 });
+
+/** The signed-in person's saved searches for one page, newest first. */
+export async function GET(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
+  const kind = createSchema.shape.kind.safeParse(new URL(request.url).searchParams.get("kind"));
+  if (!kind.success) return NextResponse.json({ error: "Unknown search type" }, { status: 400 });
+  return NextResponse.json({ searches: await loadSavedSearches(session.userId, kind.data) });
+}
 
 export async function POST(request: Request) {
   const session = await getSession();

@@ -1,4 +1,5 @@
 import "server-only";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
@@ -13,9 +14,12 @@ export type Session = {
 /** Reads the Supabase session and joins it to the matching Profile row. */
 export async function getSession(): Promise<Session | null> {
   const supabase = await createClient();
+  // The phone app has no cookies; it sends its Supabase access token instead.
+  // Either way Supabase checks it, so a made-up token gets no session.
+  const token = (await headers()).get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = token ? await supabase.auth.getUser(token) : await supabase.auth.getUser();
   if (!user) return null;
 
   const profile = await db.profile.findUnique({ where: { id: user.id } });

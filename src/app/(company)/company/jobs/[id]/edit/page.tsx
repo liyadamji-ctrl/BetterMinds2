@@ -1,34 +1,20 @@
 import { notFound } from "next/navigation";
 import { requireCompany } from "@/features/auth/lib/guard";
-import { db } from "@/lib/db";
+import { loadPosting } from "@/features/jobs/lib/companyData";
 import { PageHeader } from "@/components/teamstead/ui";
-import { JobForm, type JobFormInitial } from "@/features/jobs/components/company/JobForm";
-import type { EmploymentType, LocationType } from "@/features/jobs/lib/types";
+import { JobForm } from "@/features/jobs/components/company/JobForm";
 
 export default async function EditJobPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireCompany();
   const { id } = await params;
 
-  const job = await db.job.findUnique({ where: { id } });
-  if (!job || job.companyId !== session.userId) notFound();
-
-  const initial: JobFormInitial = {
-    id: job.id,
-    title: job.title,
-    description: job.description,
-    requirements: job.requirements,
-    employmentType: job.employmentType as EmploymentType,
-    hoursPerWeek: job.hoursPerWeek,
-    weeksPerYear: job.weeksPerYear,
-    pay: job.pay,
-    location: job.location,
-    locationType: job.locationType as LocationType,
-  };
+  const job = await loadPosting(id, session.userId);
+  if (!job) notFound();
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Edit Job Posting" />
-      <JobForm mode="edit" job={initial} />
+      <JobForm mode="edit" job={job} />
     </div>
   );
 }

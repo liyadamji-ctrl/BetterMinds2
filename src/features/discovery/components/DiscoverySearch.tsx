@@ -9,63 +9,15 @@ import {
   type InternshipFilters,
   type ProgramFilters,
 } from "../lib/providers";
-
-export type Kind = "PROGRAM" | "INTERNSHIP";
-
-export type SavedSearch = {
-  id: string;
-  query: string;
-  area: string;
-  location: string;
-  level: string;
-  freeOnly: boolean;
-  remote: boolean;
-  jobType: string;
-  /** Skills read from a resume, used to personalize internship links. */
-  skills: string[];
-  /** "" | "internship" | "entry" | "associate" */
-  experience: string;
-  keywords: string[];
-  createdAt: string;
-};
-
-const COPY = {
-  PROGRAM: {
-    queryLabel: "What do you want to learn?",
-    queryPlaceholder: "e.g. data analysis, public speaking, UX design",
-    linkVerb: "courses",
-  },
-  INTERNSHIP: {
-    queryLabel: "Internship you want",
-    queryPlaceholder: "e.g. marketing intern, software engineer",
-    linkVerb: "openings",
-  },
-} as const;
-
-const LEVEL_OPTIONS = [
-  { value: "", label: "Any Level" },
-  { value: "beginner", label: "Beginner" },
-  { value: "intermediate", label: "Intermediate" },
-  { value: "advanced", label: "Advanced" },
-];
-
-const EXPERIENCE_OPTIONS = [
-  { value: "", label: "Any Level" },
-  { value: "internship", label: "Student / Internship" },
-  { value: "entry", label: "Entry Level" },
-  { value: "associate", label: "Associate (2+ Years)" },
-];
-
-const EXPERIENCE_LABEL: Record<string, string> = {
-  internship: "Student / Internship",
-  entry: "Entry Level",
-  associate: "Associate (2+ Years)",
-};
-
-const JOB_TYPE_OPTIONS = [
-  { value: "internship", label: "Internships" },
-  { value: "job", label: "Full-time jobs" },
-];
+import {
+  COPY,
+  EXPERIENCE_LABEL,
+  EXPERIENCE_OPTIONS,
+  JOB_TYPE_OPTIONS,
+  LEVEL_OPTIONS,
+  type Kind,
+  type SavedSearch,
+} from "../lib/options";
 
 export function DiscoverySearch({
   kind,

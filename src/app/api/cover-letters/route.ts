@@ -17,6 +17,19 @@ const createSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
 });
 
+/** The signed-in person's own cover letters, newest first. */
+export async function GET() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
+  const coverLetters = await db.coverLetter.findMany({
+    where: { userId: session.userId },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, companyName: true, jobTitle: true, createdAt: true },
+  });
+  return NextResponse.json({ coverLetters });
+}
+
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });

@@ -1,31 +1,12 @@
 import Link from "next/link";
 import { requireUser } from "@/features/auth/lib/guard";
-import { db } from "@/lib/db";
 import { Button } from "@/components/ui/Button";
-import { InterviewHistory, type InterviewRow } from "@/features/interview/components/InterviewHistory";
-import type { InterviewQuestion } from "@/features/interview/types";
+import { InterviewHistory } from "@/features/interview/components/InterviewHistory";
+import { listInterviews } from "@/features/interview/lib/list";
 
 export default async function InterviewPage() {
   const session = await requireUser();
-
-  const sessions = await db.interviewSession.findMany({
-    where: { userId: session.userId },
-    orderBy: { createdAt: "desc" },
-  });
-
-  const rows: InterviewRow[] = sessions.map((s) => {
-    const questions = JSON.parse(s.questionsJson) as InterviewQuestion[];
-    return {
-      id: s.id,
-      jobTitle: s.jobTitle,
-      companyName: s.companyName,
-      status: s.status,
-      overallScore: s.overallScore,
-      answered: questions.filter((q) => q.analysis).length,
-      total: questions.length,
-      createdAt: s.createdAt.toISOString(),
-    };
-  });
+  const rows = await listInterviews(session.userId);
 
   return (
     <div className="flex flex-col gap-6">
