@@ -44,6 +44,7 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
+    "iphone-test": "PREPPED_TEST=1 EXPO_PUBLIC_API_URL=https://tryprepped.vercel.app expo run:ios --device --configuration Release",
     "typecheck": "tsc --noEmit"
   },
   "private": true

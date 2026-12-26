@@ -1,5 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
+import { Alert, Linking } from 'react-native';
 
 import { getConfig } from './api';
 
@@ -17,4 +18,13 @@ export function useFeedbackUrl(): string | null {
       .catch(() => {});
   }, []);
   return url;
+}
+
+export const SUPPORT_EMAIL = 'hello.preppedai@gmail.com';
+
+/** Opens a new email to Prepped, or shows the address if no mail app is set up. */
+export function emailUs(subject: string) {
+  void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`).catch(() =>
+    Alert.alert('Email us', `Write to ${SUPPORT_EMAIL} and we'll help.`),
+  );
 }

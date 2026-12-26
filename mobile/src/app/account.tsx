@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Alert, Switch } from 'react-native';
 
 import { Page } from '@/components/Shell';
-import { Button, Card, ErrorText, PageTitle, Row, T } from '@/components/ui';
-import { api } from '@/lib/api';
+import { Button, Card, ErrorText, Link, PageTitle, Row, T } from '@/components/ui';
+import { api, SITE_URL } from '@/lib/api';
+import { emailUs, openLink } from '@/lib/links';
 import { useSession } from '@/lib/session';
 import { useTask } from '@/lib/useTask';
 
@@ -75,6 +76,10 @@ export default function Account() {
           If you turn this off, the app stops sending anything new.
         </T>
       </Card>
+      <Row gap={20}>
+        <Link onPress={() => openLink(`${SITE_URL}/privacy`)}>Privacy policy</Link>
+        <Link onPress={() => emailUs('Help with Prepped')}>Contact us</Link>
+      </Row>
       <ErrorText>{error}</ErrorText>
       <Row>
         <Button
