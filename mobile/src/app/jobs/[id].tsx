@@ -5,6 +5,7 @@ import { Page } from '@/components/Shell';
 import { Button, Card, Col, ErrorText, Field, Link, Panel, Pending, Row, SelectField, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { APPLICATION_LABELS, EMPLOYMENT_LABELS, LOCATION_LABELS, type Job, type ResumeSummary } from '@/lib/types';
+import { emailUs } from '@/lib/links';
 import { useApi } from '@/lib/useApi';
 import { useTask } from '@/lib/useTask';
 
@@ -55,6 +56,10 @@ export default function JobPage() {
       )}
       <Link onPress={() => router.push({ pathname: '/cover-letters/new', params })}>Write a cover letter for this job</Link>
       <Link onPress={() => router.push({ pathname: '/interview/new', params })}>Practice an interview for this job</Link>
+      {/* App only: Apple requires a way to report what other people post. */}
+      <Link kind="xs" onPress={() => emailUs(`Report a job: ${job.title} at ${job.companyName} (${job.id})`)}>
+        Report this job
+      </Link>
     </Page>
   );
 }

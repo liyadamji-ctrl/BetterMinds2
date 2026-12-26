@@ -52,7 +52,7 @@ depends on Prepped's agreement with Groq, so check that before answering.
   to confirm they are 13 or older; Google may prefer that it asks for a birth date.
 - **AI.** The [AI content rules](https://support.google.com/googleplay/android-developer/answer/14094294)
   leave out productivity tools that use AI to improve a feature, but Prepped also
-  writes whole letters. Adding a "Report this" link by AI results is the safe choice.
+  writes whole letters. The Account page has a contact link. Adding a "Report this" link by AI results is the safe choice.
 - **Pro.** The app doesn't sell Pro. In the US, Google currently
   [allows other ways to pay and links to a website](https://support.google.com/googleplay/android-developer/answer/15582165),
   but it has reporting and fee programs for them. Check again before adding Pro.

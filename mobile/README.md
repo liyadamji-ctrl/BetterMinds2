@@ -16,10 +16,13 @@ You need a Mac with [Xcode](https://apps.apple.com/app/xcode/id497799835) and
 
    ```bash
    npm install
-   npm run ios -- --device
+   npm run iphone-test
    ```
 
 4. Pick your iPhone when asked. The first build takes a while.
+
+`iphone-test` installs "Prepped Test" with its own ID, and uses
+https://tryprepped.vercel.app. Plain-language steps: `docs/iphone-install.md`.
 
 With a free Apple ID the app stops opening after 7 days. Run step 3 again.
 
@@ -59,6 +62,8 @@ page changes on the website, change it here too.
 - Spoken answers become text on the iPhone itself where it can. Android uses the
   phone's speech service, usually Google's.
 - There is no session recording.
+- The Account page links to the privacy policy and support email, and job pages have a
+  "Report this job" link, because Apple looks for both.
 - Employers see who gets their applicants' text before screening with AI, and
   students are told about it when they apply.
 - Forgotten passwords are changed on the website, from the link in the email.
