@@ -9,6 +9,11 @@ limits, no pricing page, and the `memberships` table is never read.
 
 ## Turning it on
 
+**Not yet:** the phone app shares these limits and honors Pro. Apple requires a
+subscription like this to be sold inside the app too (guidelines 3.1.1 and
+3.1.3(b)), and that isn't built. Settle it with the app work before setting
+`PAYMENTS_ENABLED`.
+
 1. Run `supabase/sql/015_memberships.sql` in the Supabase SQL Editor.
 2. In Stripe, open **Developers > Webhooks** and add an endpoint:
    - address: `https://www.prepped.live/api/billing/webhook`

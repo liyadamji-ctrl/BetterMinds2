@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Bullets, Email, PolicyPage, Section } from "@/features/policies/PolicyPage";
-import { COMPANY_LEGAL_NAME, COMPANY_STATE } from "@/features/policies/details";
+import { OPERATOR_NAME, OPERATOR_STATE } from "@/features/policies/details";
 import { PRO_PRICE_LABEL } from "@/features/billing/lib/config";
 
 export const metadata = { title: "Terms | Prepped" };
@@ -10,7 +10,7 @@ export default function TermsPage() {
     <PolicyPage title="Terms">
       <Section>
         <p>
-          These terms are an agreement between you and {COMPANY_LEGAL_NAME}, which runs Prepped. By using Prepped, you
+          These terms are an agreement between you and {OPERATOR_NAME}, who runs Prepped. By using Prepped, you
           agree to them.
         </p>
       </Section>
@@ -73,7 +73,7 @@ export default function TermsPage() {
       </Section>
       <Section title="Changes and law">
         <p>
-          We may update these terms and will tell you about big changes before they start. The laws of {COMPANY_STATE}{" "}
+          We may update these terms and will tell you about big changes before they start. The laws of {OPERATOR_STATE}{" "}
           apply.
         </p>
         <p>
